@@ -1147,130 +1147,25 @@ struct LeaveRequestView: View {
                         VStack(alignment: .leading, spacing: 20) {
                             SectionHeading(
                                 title: "إجازة جديدة",
-                                subtitle: "اختر الموظف وحدد مدة الإجازة وتاريخ بدايتها",
+                                subtitle: "حدد البيانات من الأعمدة ثم اضغط اعتماد",
                                 icon: "calendar.badge.plus"
                             )
 
-                            // 1. Employee dropdown
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("اسم الموظف")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
+                            HStack(alignment: .top, spacing: 8) {
+                                // Column 1: Employee name
+                                employeeColumn
 
-                                Menu {
-                                    ForEach(employeeNames, id: \.self) { name in
-                                        Button {
-                                            selectedEmployeeName = name
-                                        } label: {
-                                            HStack {
-                                                Text(name)
-                                                if selectedEmployeeName == name {
-                                                    Image(systemName: "checkmark")
-                                                }
-                                            }
-                                        }
-                                    }
-                                } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: "person.fill")
-                                            .font(.subheadline)
-                                            .foregroundStyle(AppTheme.brand)
+                                Divider()
+                                    .frame(height: 120)
 
-                                        Text(employeeNames.isEmpty ? "لا يوجد موظفون" : (selectedEmployeeName.isEmpty ? "اختر الموظف" : selectedEmployeeName))
-                                            .font(.subheadline)
-                                            .fontWeight(.medium)
-                                            .foregroundStyle(employeeNames.isEmpty ? Color.secondary : Color.primary)
-                                            .lineLimit(1)
+                                // Column 2: Hijri start date
+                                dateColumn
 
-                                        Spacer()
+                                Divider()
+                                    .frame(height: 120)
 
-                                        Image(systemName: "chevron.up.chevron.down")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .disabled(employeeNames.isEmpty)
-                                .accessibilityLabel("اختيار اسم الموظف")
-                                .appInputStyle()
-                            }
-
-                            // 2. Leave duration
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text("مدة الإجازة")
-                                        .font(.subheadline)
-                                        .fontWeight(.semibold)
-                                    Spacer()
-                                    Text("بالأيام")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-
-                                HStack(spacing: 12) {
-                                    Button {
-                                        leaveDays = max(1, leaveDays - 1)
-                                    } label: {
-                                        Image(systemName: "minus")
-                                            .font(.body.weight(.bold))
-                                            .foregroundStyle(AppTheme.brand)
-                                            .frame(width: 36, height: 36)
-                                            .background(AppTheme.brand.opacity(0.11), in: Circle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .disabled(leaveDays <= 1)
-                                    .opacity(leaveDays <= 1 ? 0.4 : 1)
-                                    .accessibilityLabel("إنقاص مدة الإجازة")
-
-                                    Spacer(minLength: 4)
-
-                                    Text(leaveDurationText(leaveDays))
-                                        .font(.headline)
-                                        .fontWeight(.bold)
-                                        .foregroundStyle(.primary)
-                                        .minimumScaleFactor(0.8)
-
-                                    Spacer(minLength: 4)
-
-                                    Button {
-                                        leaveDays = min(365, leaveDays + 1)
-                                    } label: {
-                                        Image(systemName: "plus")
-                                            .font(.body.weight(.bold))
-                                            .foregroundStyle(AppTheme.brand)
-                                            .frame(width: 36, height: 36)
-                                            .background(AppTheme.brand.opacity(0.11), in: Circle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .disabled(leaveDays >= 365)
-                                    .opacity(leaveDays >= 365 ? 0.4 : 1)
-                                    .accessibilityLabel("زيادة مدة الإجازة")
-                                }
-                                .appInputStyle()
-                            }
-
-                            // 3. Hijri start date
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("تاريخ بداية الإجازة بالهجري")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-
-                                DatePicker(
-                                    "تاريخ بداية الإجازة",
-                                    selection: $startDate,
-                                    displayedComponents: .date
-                                )
-                                .labelsHidden()
-                                .datePickerStyle(.compact)
-                                .environment(\.calendar, Calendar(identifier: .islamicUmmAlQura))
-                                .environment(\.locale, Locale(identifier: "ar_SA"))
-                                .accessibilityLabel("تاريخ بداية الإجازة بالهجري")
-                                .appInputStyle()
-
-                                Label(leaveHijriDateString(startDate), systemImage: "moon.stars.fill")
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                    .foregroundStyle(AppTheme.brand)
-                                    .padding(.leading, 4)
+                                // Column 3: Leave duration
+                                durationColumn
                             }
 
                             Button {
@@ -1334,6 +1229,140 @@ struct LeaveRequestView: View {
                 .sensoryFeedback(.success, trigger: feedbackTrigger)
             }
         }
+    }
+
+    private var employeeColumn: some View {
+        VStack(spacing: 8) {
+            Text("اسم الموظف")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Menu {
+                ForEach(employeeNames, id: \.self) { name in
+                    Button {
+                        selectedEmployeeName = name
+                    } label: {
+                        HStack {
+                            Text(name)
+                            if selectedEmployeeName == name {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                VStack(spacing: 7) {
+                    Image(systemName: "person.fill")
+                        .font(.title3)
+                        .foregroundStyle(AppTheme.brand)
+
+                    Text(selectedEmployeeName.isEmpty ? "اختر" : selectedEmployeeName)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+
+                    Image(systemName: "chevron.down")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 96)
+            }
+            .buttonStyle(.plain)
+            .disabled(employeeNames.isEmpty)
+            .opacity(employeeNames.isEmpty ? 0.5 : 1)
+            .accessibilityLabel("اختيار اسم الموظف")
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var dateColumn: some View {
+        VStack(spacing: 8) {
+            Text("التاريخ الهجري")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            VStack(spacing: 6) {
+                Image(systemName: "calendar")
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.brand)
+
+                DatePicker(
+                    "التاريخ",
+                    selection: $startDate,
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .font(.caption2)
+                .environment(\.calendar, Calendar(identifier: .islamicUmmAlQura))
+                .environment(\.locale, Locale(identifier: "ar_SA"))
+                .accessibilityLabel("تاريخ بداية الإجازة بالهجري")
+            }
+            .frame(maxWidth: .infinity, minHeight: 96)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var durationColumn: some View {
+        VStack(spacing: 8) {
+            Text("مدة الإجازة")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            VStack(spacing: 8) {
+                Text(leaveDurationText(leaveDays))
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+
+                HStack(spacing: 12) {
+                    Button {
+                        leaveDays = max(1, leaveDays - 1)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AppTheme.brand)
+                            .frame(width: 28, height: 28)
+                            .background(AppTheme.brand.opacity(0.12), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(leaveDays <= 1)
+                    .opacity(leaveDays <= 1 ? 0.4 : 1)
+                    .accessibilityLabel("إنقاص مدة الإجازة")
+
+                    Button {
+                        leaveDays = min(365, leaveDays + 1)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AppTheme.brand)
+                            .frame(width: 28, height: 28)
+                            .background(AppTheme.brand.opacity(0.12), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(leaveDays >= 365)
+                    .opacity(leaveDays >= 365 ? 0.4 : 1)
+                    .accessibilityLabel("زيادة مدة الإجازة")
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 96)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var leaveBanner: some View {
