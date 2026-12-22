@@ -12,7 +12,19 @@ class EmployeeRecord {
     var status: String // حاضر، منصرف، متأخر، غائب، إجازة
     var updatedAt: Date
 
-    init(name: String, department: String, checkIn: String = "--:--", checkOut: String = "--:--", workHours: String = "00:00", status: String = "لم يسجل") {
+    // Optional: when set, this record is a punch-status log linked to its roster employee.
+    // A nil employeeID marks the canonical roster record.
+    var employeeID: UUID?
+
+    init(
+        name: String,
+        department: String,
+        checkIn: String = "--:--",
+        checkOut: String = "--:--",
+        workHours: String = "00:00",
+        status: String = "لم يسجل",
+        employeeID: UUID? = nil
+    ) {
         self.id = UUID()
         self.name = name
         self.department = department
@@ -21,6 +33,7 @@ class EmployeeRecord {
         self.workHours = workHours
         self.status = status
         self.updatedAt = .now
+        self.employeeID = employeeID
     }
 }
 

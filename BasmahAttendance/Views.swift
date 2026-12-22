@@ -409,13 +409,29 @@ struct PunchView: View {
     @State private var selectedEmployeeID = UUID()
     @State private var feedbackTrigger = 0
 
+    // Roster employees only — punch-status log records are excluded here.
+    private var rosterEmployees: [EmployeeRecord] {
+        employees.filter { $0.employeeID == nil }
+    }
+
     private var currentEmp: EmployeeRecord? {
-        employees.first(where: { $0.id == selectedEmployeeID }) ?? employees.first
+        rosterEmployees.first(where: { $0.id == selectedEmployeeID }) ?? rosterEmployees.first
+    }
+
+    // The roster record for this employee is never modified by punch-status updates,
+    // so the effective status is the latest punch-status log; otherwise the roster status.
+    private var currentStatusLog: EmployeeRecord? {
+        employees
+            .filter { $0.employeeID != nil && $0.employeeID == currentEmp?.id }
+            .max { $0.updatedAt < $1.updatedAt }
+    }
+
+    private var effectiveStatus: String {
+        currentStatusLog?.status ?? currentEmp?.status ?? "لم يسجل"
     }
 
     private var isCheckedIn: Bool {
-        guard let status = currentEmp?.status else { return false }
-        return status == "حاضر" || status == "متأخر"
+        effectiveStatus == "حاضر" || effectiveStatus == "متأخر"
     }
 
     private var actionColor: Color {
@@ -452,7 +468,7 @@ struct PunchView: View {
                     greetingHeader
                     clockCard
 
-                    if !employees.isEmpty {
+                    if !rosterEmployees.isEmpty {
                         employeeSelector
                     }
 
@@ -528,8 +544,8 @@ struct PunchView: View {
 
                 Spacer()
 
-                if let status = currentEmp?.status {
-                    Text(status)
+                if currentEmp != nil {
+                    Text(effectiveStatus)
                         .font(.caption)
                         .fontWeight(.bold)
                         .foregroundStyle(.white)
@@ -597,7 +613,7 @@ struct PunchView: View {
                 .padding(.horizontal, 4)
 
             Menu {
-                ForEach(employees) { employee in
+                ForEach(rosterEmployees) { employee in
                     Button {
                         selectedEmployeeID = employee.id
                     } label: {
@@ -726,7 +742,7 @@ struct PunchView: View {
     }
 
     private func statusTile(_ option: PunchStatusOption) -> some View {
-        let isSelected = currentEmp?.status == option.title
+        let isSelected = effectiveStatus == option.title
 
         return Button {
             applyStatus(option.title)
@@ -760,8 +776,8 @@ struct PunchView: View {
     }
 
     private func syncSelectedEmployeeIfNeeded() {
-        guard !employees.isEmpty else { return }
-        if !employees.contains(where: { $0.id == selectedEmployeeID }), let first = employees.first {
+        guard !rosterEmployees.isEmpty else { return }
+        if !rosterEmployees.contains(where: { $0.id == selectedEmployeeID }), let first = rosterEmployees.first {
             selectedEmployeeID = first.id
         }
     }
@@ -770,7 +786,7 @@ struct PunchView: View {
         guard let emp = currentEmp else { return }
         let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
 
-        if emp.status == "حاضر" || emp.status == "متأخر" {
+        if effectiveStatus == "حاضر" || effectiveStatus == "متأخر" {
             emp.checkOut = nowStr
             emp.workHours = "08:00"
             emp.status = "منصرف"
@@ -788,33 +804,37 @@ struct PunchView: View {
         guard let emp = currentEmp else { return }
         let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
 
-        emp.status = status
+        var checkIn = emp.checkIn
+        var checkOut = emp.checkOut
+        var workHours = emp.workHours
         switch status {
         case "حاضر":
-            emp.checkIn = nowStr
-            emp.checkOut = "--:--"
-            emp.workHours = "00:01"
+            checkIn = nowStr
+            checkOut = "--:--"
+            workHours = "00:01"
         case "منصرف":
-            emp.checkOut = nowStr
+            checkOut = nowStr
         case "غائب":
-            emp.checkIn = "--:--"
-            emp.checkOut = "--:--"
-            emp.workHours = "00:00"
+            checkIn = "--:--"
+            checkOut = "--:--"
+            workHours = "00:00"
         default:
             if emp.checkIn == "--:--" {
-                emp.checkIn = nowStr
+                checkIn = nowStr
             }
-            emp.workHours = status
+            workHours = status
         }
-        emp.updatedAt = .now
 
+        // The status update is recorded in the attendance log only and never
+        // mutates the roster record shown in the admin panel.
         context.insert(EmployeeRecord(
             name: emp.name,
             department: emp.department,
-            checkIn: emp.checkIn,
-            checkOut: emp.checkOut,
-            workHours: emp.workHours,
-            status: status
+            checkIn: checkIn,
+            checkOut: checkOut,
+            workHours: workHours,
+            status: status,
+            employeeID: emp.id
         ))
         feedbackTrigger += 1
     }
@@ -1592,10 +1612,15 @@ struct AdminDashboardView: View {
 
     private let managementStates = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
 
-    private var totalCount: Int { employees.count }
+    // Punch-status logs are excluded — الإدارة shows the canonical roster only.
+    private var rosterEmployees: [EmployeeRecord] {
+        employees.filter { $0.employeeID == nil }
+    }
+
+    private var totalCount: Int { rosterEmployees.count }
 
     private func count(for status: String) -> Int {
-        employees.filter { $0.status == status }.count
+        rosterEmployees.filter { $0.status == status }.count
     }
 
     private var canAddEmployee: Bool {
@@ -1642,7 +1667,7 @@ struct AdminDashboardView: View {
                             icon: "person.2.fill"
                         )
 
-                        if employees.isEmpty {
+                        if rosterEmployees.isEmpty {
                             EmptyStateView(
                                 icon: "person.3.sequence.fill",
                                 title: "لا يوجد موظفون",
@@ -1650,10 +1675,10 @@ struct AdminDashboardView: View {
                             )
                         } else {
                             VStack(spacing: 0) {
-                                ForEach(employees) { employee in
+                                ForEach(rosterEmployees) { employee in
                                     managementRow(employee)
 
-                                    if employee.id != employees.last?.id {
+                                    if employee.id != rosterEmployees.last?.id {
                                         Divider()
                                             .padding(.leading, 72)
                                     }
