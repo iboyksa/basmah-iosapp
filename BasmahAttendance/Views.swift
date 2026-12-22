@@ -1471,17 +1471,9 @@ private struct RegisteredLeaveVerticalCard: View {
 
     private var hijriDateParts: DateComponents {
         Calendar(identifier: .islamicUmmAlQura).dateComponents(
-            [.day, .year],
+            [.day, .month, .year],
             from: startDate
         )
-    }
-
-    private var hijriMonthName: String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
-        formatter.locale = Locale(identifier: "ar_SA")
-        formatter.dateFormat = "MMMM"
-        return formatter.string(from: startDate)
     }
 
     var body: some View {
@@ -1532,7 +1524,7 @@ private struct RegisteredLeaveVerticalCard: View {
             // Reading from the right therefore gives: day, month, year—with no separators on the year.
             HStack(spacing: 5) {
                 Text(String(hijriDateParts.year ?? 0))
-                Text(hijriMonthName)
+                Text(String(hijriDateParts.month ?? 0))
                 Text(String(hijriDateParts.day ?? 0))
             }
             .environment(\.layoutDirection, .leftToRight)
