@@ -1083,6 +1083,14 @@ private func leaveHijriDateString(_ date: Date) -> String {
     return formatter.string(from: date)
 }
 
+private func compactLeaveHijriDate(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
+    formatter.locale = Locale(identifier: "ar_SA")
+    formatter.dateFormat = "d/M/yyyy"
+    return formatter.string(from: date)
+}
+
 private func leaveDurationText(_ days: Int) -> String {
     switch days {
     case 1:
@@ -1135,41 +1143,6 @@ struct LeaveRequestView: View {
 
     private var canSubmit: Bool {
         !selectedEmployeeName.isEmpty && leaveDays > 0
-    }
-
-    private var employeeDataList: [EmployeeRecord] {
-        var seenNames = Set<String>()
-        var unique: [EmployeeRecord] = []
-        for employee in employees where !seenNames.contains(employee.name) {
-            seenNames.insert(employee.name)
-            unique.append(employee)
-        }
-        return unique.sorted { $0.name < $1.name }
-    }
-
-    private var employeeDataSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeading(
-                title: "بيانات الموظفين",
-                subtitle: "الأسماء والأقسام والحالة الحالية للموظفين",
-                icon: "person.2.fill"
-            )
-
-            if employeeDataList.isEmpty {
-                EmptyStateView(
-                    icon: "person.3",
-                    title: "لا توجد بيانات موظفين",
-                    subtitle: "سيظهر هنا كل موظف مضاف إلى النظام."
-                )
-            } else {
-                LazyVStack(spacing: 10) {
-                    ForEach(employeeDataList) { employee in
-                        EmployeeDataRowCard(employee: employee)
-                    }
-                }
-            }
-        }
-        .padding(.top, 8)
     }
 
     var body: some View {
@@ -1246,7 +1219,6 @@ struct LeaveRequestView: View {
                             }
                         }
 
-                        employeeDataSection
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
@@ -1472,89 +1444,67 @@ private struct RegisteredLeaveVerticalCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            verticalInfoField(
-                icon: "person.fill",
-                title: "اسم الموظف",
-                value: request.employeeName,
-                color: AppTheme.brand
-            )
+        HStack(alignment: .center, spacing: 4) {
+            // This HStack is explicitly LTR so the visual positions are deterministic:
+            // far-left = المتبقي, far-right = اسم الموظف.
+            TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                remainingCompactColumn(at: timeline.date)
+            }
 
-            Divider()
+            Divider().frame(height: 58)
 
-            verticalInfoField(
-                icon: "calendar",
-                title: "تاريخ الإجازة",
-                value: leaveHijriDateString(startDate),
-                color: AppTheme.brand
-            )
-
-            Divider()
-
-            verticalInfoField(
-                icon: "clock.fill",
+            compactColumn(
                 title: "المدة",
                 value: leaveDurationText(durationDays),
                 color: Color(red: 0.56, green: 0.38, blue: 0.85)
             )
 
-            Divider()
+            Divider().frame(height: 58)
 
-            TimelineView(.periodic(from: .now, by: 60)) { timeline in
-                remainingField(at: timeline.date)
-            }
+            compactColumn(
+                title: "تاريخ الإجازة",
+                value: compactLeaveHijriDate(startDate),
+                color: AppTheme.brand
+            )
+
+            Divider().frame(height: 58)
+
+            compactColumn(
+                title: "اسم الموظف",
+                value: request.employeeName,
+                color: Color.primary
+            )
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .appCard(padding: 0, radius: 22)
+        .environment(\.layoutDirection, .leftToRight)
+        .appCard(padding: 12, radius: 20)
     }
 
-    private func verticalInfoField(icon: String, title: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: icon)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(color)
+    private func compactColumn(title: String, value: String, color: Color) -> some View {
+        VStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             Text(value)
-                .font(.subheadline)
+                .font(.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(color)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.72)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 58)
     }
 
-    private func remainingField(at now: Date) -> some View {
+    private func remainingCompactColumn(at now: Date) -> some View {
         let remaining = remainingDays(at: now)
-        let color = remaining == 0 ? Color.secondary : AppTheme.brand
-
-        return VStack(alignment: .leading, spacing: 6) {
-            Label("المتبقي", systemImage: "hourglass")
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(color)
-
-            HStack(spacing: 8) {
-                Text("\(remaining)")
-                    .font(.title3)
-                    .fontWeight(.heavy)
-                    .monospacedDigit()
-                Text("يوم")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-
-                if remaining == 0 {
-                    Text("• انتهت الإجازة")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .foregroundStyle(remaining == 0 ? Color.secondary : Color.primary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        return compactColumn(
+            title: "المتبقي",
+            value: "\(remaining) يوم",
+            color: remaining == 0 ? Color.secondary : AppTheme.brand
+        )
     }
 
     private func remainingDays(at now: Date) -> Int {
@@ -1564,32 +1514,6 @@ private struct RegisteredLeaveVerticalCard: View {
         let endDate = calendar.date(byAdding: .day, value: durationDays, to: firstDay) ?? firstDay
         let days = calendar.dateComponents([.day], from: today, to: endDate).day ?? 0
         return max(0, days)
-    }
-}
-
-private struct EmployeeDataRowCard: View {
-    let employee: EmployeeRecord
-
-    var body: some View {
-        HStack(spacing: 12) {
-            AvatarView(name: employee.name, size: 44)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(employee.name)
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.primary)
-                Text(employee.department)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 6)
-
-            StatusBadge(status: employee.status)
-        }
-        .appCard(padding: 14, radius: 18)
     }
 }
 
