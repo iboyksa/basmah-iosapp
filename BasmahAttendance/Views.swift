@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
-import Charts
 
-// MARK: - Modern Firebase Auth Login View
+// MARK: - Login
+
 struct FirebaseLoginView: View {
     @Binding var isLoggedIn: Bool
     @Binding var loggedInRole: String
@@ -13,6 +13,12 @@ struct FirebaseLoginView: View {
     @State private var isAdminTab = true
     @State private var errorMessage = ""
     @State private var isAuthenticating = false
+    @State private var showPassword = false
+    @FocusState private var focusedField: LoginField?
+
+    private enum LoginField: Hashable {
+        case username, password
+    }
 
     let adminUser = "iboyksa"
     let adminEmail = "iboyksa@basmah.app"
@@ -20,151 +26,292 @@ struct FirebaseLoginView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.05, green: 0.08, blue: 0.16), Color(red: 0.12, green: 0.11, blue: 0.29)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
+            AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 24) {
-                    // الشعار والعنوان
-                    VStack(spacing: 10) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 26)
-                                .fill(LinearGradient(colors: [.indigo, .purple, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .frame(width: 76, height: 76)
-                                .shadow(color: .indigo.opacity(0.4), radius: 14)
-                            Image(systemName: "touchid")
-                                .font(.system(size: 38, weight: .bold))
-                                .foregroundStyle(.white)
+                VStack(spacing: 22) {
+                    loginHero
+
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("أهلاً بك مجدداً")
+                                .font(.title2)
+                                .fontWeight(.bold)
+
+                            Text("اختر نوع الحساب وأدخل بياناتك للمتابعة")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
 
-                        Text("🔥 محمي بواسطة Firebase Auth")
-                            .font(.caption2).bold()
-                            .padding(.horizontal, 12).padding(.vertical, 5)
-                            .background(Color.orange.opacity(0.18))
-                            .foregroundStyle(.orange)
-                            .clipShape(Capsule())
+                        accountTypeSwitcher
 
-                        Text("تسجيل الدخول — بصمة كلاود")
-                            .font(.title2).bold()
-                            .foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("اسم المستخدم أو البريد الإلكتروني")
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
 
-                        Text("سجل دخولك كمسؤول للنظام أو كموظف لتسجيل الحضور")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 20)
+                                HStack(spacing: 11) {
+                                    Image(systemName: "person.fill")
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.brand)
 
-                    // التبديل بين المسؤول والموظف
-                    Picker("نوع الحساب", selection: $isAdminTab) {
-                        Text("🛡️ دخول المسؤول").tag(true)
-                        Text("📱 دخول الموظفين").tag(false)
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: isAdminTab) { _, newValue in
-                        errorMessage = ""
-                        if newValue {
-                            username = "iboyksa"
-                            password = ""
-                        } else {
-                            username = "أحمد الغامدي"
-                            password = ""
-                        }
-                    }
+                                    TextField("أدخل اسم المستخدم", text: $username)
+                                        .font(.body)
+                                        .textInputAutocapitalization(.never)
+                                        .autocorrectionDisabled()
+                                        .textContentType(.username)
+                                        .focused($focusedField, equals: .username)
+                                        .submitLabel(.next)
+                                        .onSubmit {
+                                            focusedField = .password
+                                        }
+                                }
+                                .appInputStyle()
+                            }
 
-                    // حقول الإدخال
-                    VStack(alignment: .leading, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("اسم المستخدم أو البريد الإلكتروني")
-                                .font(.caption).bold().foregroundStyle(.gray)
-                            TextField("iboyksa", text: $username)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .padding()
-                                .background(Color.black.opacity(0.35))
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.12)))
-                        }
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("الرقم السري")
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("الرقم السري (Password)")
-                                .font(.caption).bold().foregroundStyle(.gray)
-                            SecureField("0508690386", text: $password)
-                                .padding()
-                                .background(Color.black.opacity(0.35))
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.12)))
+                                HStack(spacing: 11) {
+                                    Image(systemName: "lock.fill")
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.brand)
+
+                                    Group {
+                                        if showPassword {
+                                            TextField("أدخل الرقم السري", text: $password)
+                                        } else {
+                                            SecureField("أدخل الرقم السري", text: $password)
+                                        }
+                                    }
+                                    .font(.body)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .textContentType(.password)
+                                    .focused($focusedField, equals: .password)
+                                    .submitLabel(.go)
+                                    .onSubmit {
+                                        authenticateWithFirebase()
+                                    }
+
+                                    Button {
+                                        showPassword.toggle()
+                                    } label: {
+                                        Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                            .frame(width: 30, height: 30)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(showPassword ? "إخفاء الرقم السري" : "إظهار الرقم السري")
+                                }
+                                .appInputStyle()
+                            }
                         }
 
                         if !errorMessage.isEmpty {
-                            Text(errorMessage)
-                                .font(.caption).bold()
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .padding(.vertical, 6)
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .font(.subheadline)
+
+                                Text(errorMessage)
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(13)
+                            .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
 
                         Button {
+                            focusedField = nil
                             authenticateWithFirebase()
                         } label: {
-                            HStack {
+                            HStack(spacing: 10) {
                                 if isAuthenticating {
-                                    ProgressView().tint(.white)
+                                    ProgressView()
+                                        .tint(.white)
+                                    Text("جارٍ تسجيل الدخول...")
                                 } else {
-                                    Image(systemName: "lock.shield.fill")
-                                    Text("تسجيل الدخول عبر Firebase Auth")
-                                        .bold()
+                                    Image(systemName: "arrow.right.to.line")
+                                    Text("تسجيل الدخول")
                                 }
                             }
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(LinearGradient(colors: [.indigo, .purple], startPoint: .leading, endPoint: .trailing))
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
-                            .shadow(color: .indigo.opacity(0.4), radius: 10)
                         }
-                    }
-                    .padding(20)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 28))
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(isAuthenticating)
+                        .opacity(isAuthenticating ? 0.85 : 1)
 
-                    // بطاقة التعبئة السريعة للمسؤول
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("بيانات المسؤول المعتمدة:")
-                                .font(.caption).bold().foregroundStyle(.orange)
-                            Spacer()
-                            Button("تعبئة تلقائية") {
-                                isAdminTab = true
-                                username = adminUser
-                                password = adminPass
-                            }
-                            .font(.caption2).bold()
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Color.indigo.opacity(0.3))
-                            .foregroundStyle(.white)
-                            .clipShape(Capsule())
+                        if isAdminTab {
+                            demoAccessCard
                         }
-                        HStack {
-                            Text("User: iboyksa").font(.caption2).monospaced()
-                            Spacer()
-                            Text("Pass: 0508690386").font(.caption2).monospaced()
-                        }
-                        .foregroundStyle(.secondary)
                     }
-                    .padding()
-                    .background(Color.black.opacity(0.3))
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .appCard(padding: 22, radius: 28)
+
+                    Label("نظام إدارة الحضور والانصراف الذكي", systemImage: "checkmark.shield.fill")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 24)
+                .padding(.bottom, 36)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .animation(.easeInOut(duration: 0.22), value: errorMessage)
+        .animation(.easeInOut(duration: 0.2), value: isAdminTab)
+    }
+
+    private var loginHero: some View {
+        VStack(spacing: 15) {
+            BrandLogoView(size: 78)
+
+            VStack(spacing: 7) {
+                Text("بصمة كلاود")
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+
+                Text("يومك يبدأ ببصمة، ومتابعتك تصبح أبسط")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.white.opacity(0.76))
+            }
+
+            Label("حسابات إدارية وموظفين في تطبيق واحد", systemImage: "person.2.fill")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.white.opacity(0.92))
+                .padding(.horizontal, 13)
+                .padding(.vertical, 7)
+                .background(Color.white.opacity(0.12), in: Capsule())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 30)
+        .background(AppTheme.brandGradient, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            Circle()
+                .fill(Color.white.opacity(0.055))
+                .frame(width: 170, height: 170)
+                .offset(x: 55, y: -65)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottomLeading) {
+            Circle()
+                .fill(AppTheme.mint.opacity(0.11))
+                .frame(width: 120, height: 120)
+                .offset(x: -38, y: 48)
+                .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .shadow(color: AppTheme.brandDeep.opacity(0.2), radius: 22, x: 0, y: 12)
+    }
+
+    private var accountTypeSwitcher: some View {
+        HStack(spacing: 5) {
+            accountButton(
+                title: "المسؤول",
+                icon: "shield.fill",
+                isSelected: isAdminTab
+            ) {
+                selectAccountType(admin: true)
+            }
+
+            accountButton(
+                title: "الموظفون",
+                icon: "person.fill",
+                isSelected: !isAdminTab
+            ) {
+                selectAccountType(admin: false)
             }
         }
+        .padding(4)
+        .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+    }
+
+    private func accountButton(
+        title: String,
+        icon: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.subheadline)
+                .fontWeight(.bold)
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 44)
+                .background(
+                    isSelected ? AppTheme.brand : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var demoAccessCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "bolt.fill")
+                .font(.headline)
+                .foregroundStyle(AppTheme.brand)
+                .frame(width: 40, height: 40)
+                .background(AppTheme.brand.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("دخول سريع للمعاينة")
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                Text("تعبئة بيانات المسؤول تلقائياً")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            Button("تعبئة") {
+                isAdminTab = true
+                username = adminUser
+                password = adminPass
+                errorMessage = ""
+                focusedField = nil
+            }
+            .font(.caption)
+            .fontWeight(.bold)
+            .foregroundStyle(AppTheme.brand)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(AppTheme.brand.opacity(0.11), in: Capsule())
+        }
+        .padding(13)
+        .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func selectAccountType(admin: Bool) {
+        isAdminTab = admin
+        errorMessage = ""
+        password = ""
+        focusedField = nil
+        username = admin ? adminUser : "أحمد الغامدي"
     }
 
     private func authenticateWithFirebase() {
+        guard !isAuthenticating else { return }
+
         let trimmedUser = username.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPass = password.trimmingCharacters(in: .whitespacesAndNewlines)
 
         isAuthenticating = true
+        errorMessage = ""
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             isAuthenticating = false
             if (trimmedUser.lowercased() == adminUser || trimmedUser.lowercased() == adminEmail) && trimmedPass == adminPass {
@@ -178,11 +325,13 @@ struct FirebaseLoginView: View {
                 isLoggedIn = true
                 errorMessage = ""
             } else {
-                errorMessage = "بيانات الدخول غير صحيحة! اسم المستخدم للمسؤول iboyksa والرقم السري 0508690386"
+                errorMessage = "بيانات الدخول غير صحيحة. تأكد من اسم المستخدم والرقم السري ثم حاول مرة أخرى."
             }
         }
     }
 }
+
+// MARK: - Main Navigation
 
 struct MainTabView: View {
     @Binding var isLoggedIn: Bool
@@ -191,7 +340,6 @@ struct MainTabView: View {
 
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
-    @Query private var leaves: [LeaveRequestRecord]
 
     var body: some View {
         TabView {
@@ -202,22 +350,22 @@ struct MainTabView: View {
 
             LogsListView()
                 .tabItem {
-                    Label("سجل الدوام", systemImage: "list.clipboard.fill")
+                    Label("السجل", systemImage: "list.clipboard.fill")
                 }
 
             LeaveRequestView()
                 .tabItem {
-                    Label("الاستئذان", systemImage: "calendar.badge.plus")
+                    Label("الطلبات", systemImage: "calendar.badge.plus")
                 }
 
             if loggedInRole == "admin" {
                 AdminDashboardView(isLoggedIn: $isLoggedIn)
                     .tabItem {
-                        Label("لوحة التحكم", systemImage: "chart.bar.xaxis")
+                        Label("الإدارة", systemImage: "chart.bar.xaxis")
                     }
             }
         }
-        .tint(.indigo)
+        .tint(AppTheme.brand)
         .onAppear {
             seedDefaultDataIfNeeded()
         }
@@ -236,304 +384,1314 @@ struct MainTabView: View {
     }
 }
 
+// MARK: - Punch Screen
+
+private struct PunchStatusOption {
+    let title: String
+    let icon: String
+    let color: Color
+}
+
+private struct PunchButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
 struct PunchView: View {
     @Binding var isLoggedIn: Bool
     var loggedInUsername: String
+
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
-    @State private var selectedIndex = 0
+    @State private var selectedEmployeeID = UUID()
+    @State private var feedbackTrigger = 0
 
-    var currentEmp: EmployeeRecord? {
-        guard !employees.isEmpty, selectedIndex < employees.count else { return employees.first }
-        return employees[selectedIndex]
+    private var currentEmp: EmployeeRecord? {
+        employees.first(where: { $0.id == selectedEmployeeID }) ?? employees.first
+    }
+
+    private var isCheckedIn: Bool {
+        guard let status = currentEmp?.status else { return false }
+        return status == "حاضر" || status == "متأخر"
+    }
+
+    private var actionColor: Color {
+        isCheckedIn ? Color(red: 0.94, green: 0.48, blue: 0.2) : AppTheme.brand
+    }
+
+    private var actionGradient: LinearGradient {
+        LinearGradient(
+            colors: isCheckedIn
+                ? [Color(red: 0.98, green: 0.62, blue: 0.27), Color(red: 0.91, green: 0.39, blue: 0.15)]
+                : [AppTheme.mint, AppTheme.brand, AppTheme.brandDark],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var statusOptions: [PunchStatusOption] {
+        [
+            PunchStatusOption(title: "حاضر", icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر")),
+            PunchStatusOption(title: "منصرف", icon: "arrow.right.circle.fill", color: appStatusColor(for: "منصرف")),
+            PunchStatusOption(title: "غائب", icon: "xmark.circle.fill", color: appStatusColor(for: "غائب")),
+            PunchStatusOption(title: "إجازة", icon: "calendar.badge.checkmark", color: appStatusColor(for: "إجازة")),
+            PunchStatusOption(title: "استراحة", icon: "cup.and.saucer.fill", color: appStatusColor(for: "استراحة")),
+            PunchStatusOption(title: "دورة", icon: "graduationcap.fill", color: appStatusColor(for: "دورة")),
+            PunchStatusOption(title: "مهمة", icon: "briefcase.fill", color: appStatusColor(for: "مهمة")),
+            PunchStatusOption(title: "مكلف", icon: "person.text.rectangle.fill", color: appStatusColor(for: "مكلف"))
+        ]
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    greetingHeader
+                    clockCard
+
+                    if !employees.isEmpty {
+                        employeeSelector
+                    }
+
+                    if let employee = currentEmp {
+                        timeSummaryCard(employee: employee)
+                    }
+
+                    punchControl
+
+                    if currentEmp != nil {
+                        statusSection
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+            .appScreenBackground()
+            .navigationTitle("البصمة")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(AppTheme.canvas, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        isLoggedIn = false
+                    } label: {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.red)
+                            .frame(width: 38, height: 38)
+                            .background(Color.red.opacity(0.1), in: Circle())
+                    }
+                    .accessibilityLabel("تسجيل الخروج")
+                }
+            }
+            .onAppear {
+                syncSelectedEmployeeIfNeeded()
+            }
+            .onChange(of: employees.map(\.id)) { _, _ in
+                syncSelectedEmployeeIfNeeded()
+            }
+            .sensoryFeedback(.success, trigger: feedbackTrigger)
+        }
+    }
+
+    private var greetingHeader: some View {
+        HStack(spacing: 11) {
+            AvatarView(name: loggedInUsername, size: 42)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("مرحباً، \(loggedInUsername)")
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                    .lineLimit(1)
+
+                Text("جاهز لتسجيل يومك بكل سهولة")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var clockCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Label("الوقت الآن", systemImage: "clock.fill")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.white.opacity(0.84))
+
+                Spacer()
+
+                if let status = currentEmp?.status {
+                    Text(status)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.15), in: Capsule())
+                }
+            }
+
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(timeline.date.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: 46, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+
+                    Text(Self.ummAlQuraHijriDateString(for: timeline.date))
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color.white.opacity(0.78))
+                        .lineLimit(2)
+                }
+            }
+
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(Color(red: 0.42, green: 0.94, blue: 0.65))
+                    .frame(width: 8, height: 8)
+                Text("داخل النطاق الجغرافي")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                Text("•")
+                    .foregroundStyle(Color.white.opacity(0.45))
+                Text("جدة — المقر الرئيسي")
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.78))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.1), in: Capsule())
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.brandGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            Image(systemName: "touchid")
+                .font(.system(size: 150, weight: .light))
+                .foregroundStyle(Color.white.opacity(0.055))
+                .offset(x: -32, y: 44)
+                .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: AppTheme.brandDeep.opacity(0.2), radius: 20, x: 0, y: 11)
+    }
+
+    private var employeeSelector: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("الموظف المحدد")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+
+            Menu {
+                ForEach(employees) { employee in
+                    Button {
+                        selectedEmployeeID = employee.id
+                    } label: {
+                        HStack {
+                            Text("\(employee.name) — \(employee.department)")
+                            if currentEmp?.id == employee.id {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    if let employee = currentEmp {
+                        AvatarView(name: employee.name, size: 46)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(employee.name)
+                                .font(.subheadline)
+                                .fontWeight(.bold)
+                                .foregroundStyle(.primary)
+                            Text(employee.department)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.brand)
+                        .frame(width: 32, height: 32)
+                        .background(AppTheme.brand.opacity(0.1), in: Circle())
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .appCard(padding: 14, radius: 22)
+        }
+    }
+
+    private func timeSummaryCard(employee: EmployeeRecord) -> some View {
+        HStack(spacing: 0) {
+            TimeSummaryItem(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
+            Divider().frame(height: 44)
+            TimeSummaryItem(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
+            Divider().frame(height: 44)
+            TimeSummaryItem(title: "ساعات العمل", value: employee.workHours, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
+        }
+        .appCard(padding: 15, radius: 22)
+    }
+
+    private var punchControl: some View {
+        VStack(spacing: 12) {
+            Button {
+                recordPunch()
+            } label: {
+                ZStack {
+                    Circle()
+                        .stroke(actionColor.opacity(0.1), lineWidth: 1.5)
+                        .frame(width: 222, height: 222)
+
+                    Circle()
+                        .fill(actionColor.opacity(0.09))
+                        .frame(width: 200, height: 200)
+
+                    Circle()
+                        .fill(actionGradient)
+                        .frame(width: 166, height: 166)
+                        .shadow(color: actionColor.opacity(0.3), radius: 20, x: 0, y: 12)
+                        .overlay {
+                            Circle()
+                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                                .frame(width: 153, height: 153)
+                        }
+
+                    VStack(spacing: 8) {
+                        Image(systemName: "touchid")
+                            .font(.system(size: 58, weight: .light))
+
+                        Text(isCheckedIn ? "انصراف" : "حضور")
+                            .font(.headline)
+                            .fontWeight(.bold)
+                    }
+                    .foregroundStyle(.white)
+                }
+                .frame(width: 230, height: 230)
+            }
+            .buttonStyle(PunchButtonStyle())
+            .disabled(currentEmp == nil)
+            .accessibilityLabel(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
+            .accessibilityHint("اضغط لتسجيل العملية للموظف المحدد")
+
+            VStack(spacing: 4) {
+                Text(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
+                    .font(.title3)
+                    .fontWeight(.bold)
+
+                Text(isCheckedIn ? "سيتم تحديث وقت الانصراف وساعات الدوام" : "بصمة واحدة تكفي لبدء تسجيل دوامك")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 2)
+    }
+
+    private var statusSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeading(
+                title: "تحديث الحالة",
+                subtitle: "اختر الحالة المناسبة لتسجيلها مباشرة",
+                icon: "slider.horizontal.3"
+            )
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
+                spacing: 10
+            ) {
+                ForEach(statusOptions, id: \.title) { option in
+                    statusTile(option)
+                }
+            }
+        }
+        .appCard(padding: 16, radius: 24)
+    }
+
+    private func statusTile(_ option: PunchStatusOption) -> some View {
+        let isSelected = currentEmp?.status == option.title
+
+        return Button {
+            applyStatus(option.title)
+        } label: {
+            VStack(spacing: 8) {
+                Image(systemName: option.icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(option.color)
+                    .frame(width: 34, height: 34)
+                    .background(option.color.opacity(isSelected ? 0.2 : 0.11), in: Circle())
+
+                Text(option.title)
+                    .font(.caption2)
+                    .fontWeight(.bold)
+                    .foregroundStyle(isSelected ? option.color : Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 11)
+            .background(
+                isSelected ? option.color.opacity(0.12) : AppTheme.softSurface,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? option.color.opacity(0.75) : Color.clear, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func syncSelectedEmployeeIfNeeded() {
+        guard !employees.isEmpty else { return }
+        if !employees.contains(where: { $0.id == selectedEmployeeID }), let first = employees.first {
+            selectedEmployeeID = first.id
+        }
+    }
+
+    private func recordPunch() {
+        guard let emp = currentEmp else { return }
+        let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
+
+        if emp.status == "حاضر" || emp.status == "متأخر" {
+            emp.checkOut = nowStr
+            emp.workHours = "08:00"
+            emp.status = "منصرف"
+        } else {
+            emp.checkIn = nowStr
+            emp.checkOut = "--:--"
+            emp.workHours = "00:01"
+            emp.status = "حاضر"
+        }
+        emp.updatedAt = .now
+        feedbackTrigger += 1
+    }
+
+    private func applyStatus(_ status: String) {
+        guard let emp = currentEmp else { return }
+        let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
+
+        emp.status = status
+        switch status {
+        case "حاضر":
+            emp.checkIn = nowStr
+            emp.checkOut = "--:--"
+            emp.workHours = "00:01"
+        case "منصرف":
+            emp.checkOut = nowStr
+        case "غائب":
+            emp.checkIn = "--:--"
+            emp.checkOut = "--:--"
+            emp.workHours = "00:00"
+        default:
+            if emp.checkIn == "--:--" {
+                emp.checkIn = nowStr
+            }
+            emp.workHours = status
+        }
+        emp.updatedAt = .now
+
+        context.insert(EmployeeRecord(
+            name: emp.name,
+            department: emp.department,
+            checkIn: emp.checkIn,
+            checkOut: emp.checkOut,
+            workHours: emp.workHours,
+            status: status
+        ))
+        feedbackTrigger += 1
+    }
+
+    static func ummAlQuraHijriDateString(for date: Date = .now) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
+        formatter.locale = Locale(identifier: "ar_SA")
+        formatter.dateFormat = "EEEE، d MMMM yyyy هـ"
+        return formatter.string(from: date)
+    }
+}
+
+private struct TimeSummaryItem: View {
+    let title: String
+    let value: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 7) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(color)
+
+            Text(value)
+                .font(.subheadline)
+                .fontWeight(.bold)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Attendance Logs
+
+struct LogsListView: View {
+    @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
+
+    @State private var searchText = ""
+    @State private var selectedFilter = "الكل"
+
+    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
+
+    private var filteredEmployees: [EmployeeRecord] {
+        employees.filter { employee in
+            let matchesFilter = selectedFilter == "الكل" || employee.status == selectedFilter
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let matchesSearch = query.isEmpty
+                || employee.name.localizedCaseInsensitiveContains(query)
+                || employee.department.localizedCaseInsensitiveContains(query)
+            return matchesFilter && matchesSearch
+        }
+    }
+
+    private var presentNowCount: Int {
+        employees.filter { $0.status == "حاضر" || $0.status == "متأخر" }.count
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    summaryStrip
+
+                    searchField
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(filters, id: \.self) { filter in
+                                filterButton(filter)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+
+                    HStack {
+                        Text("آخر السجلات")
+                            .font(.headline)
+                            .fontWeight(.bold)
+                        Spacer()
+                        Text("\(filteredEmployees.count) سجل")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 4)
+
+                    if filteredEmployees.isEmpty {
+                        EmptyStateView(
+                            icon: searchText.isEmpty ? "tray.fill" : "magnifyingglass",
+                            title: employees.isEmpty ? "لا توجد سجلات بعد" : "لا توجد نتائج مطابقة",
+                            subtitle: employees.isEmpty
+                                ? "ستظهر عمليات الحضور والانصراف هنا فور تسجيلها."
+                                : "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
+                        )
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(filteredEmployees) { employee in
+                                LogRecordCard(employee: employee)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            .appScreenBackground()
+            .navigationTitle("سجل الدوام")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(AppTheme.canvas, for: .navigationBar)
+        }
+    }
+
+    private var summaryStrip: some View {
+        HStack(spacing: 12) {
+                            Image(systemName: "chart.bar.fill")
+                .font(.title2)
+                .foregroundStyle(AppTheme.brand)
+                .frame(width: 50, height: 50)
+                .background(AppTheme.brand.opacity(0.11), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ملخص سجلات الدوام")
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                Text("الحاضرون حالياً: \(presentNowCount) من أصل \(employees.count) سجل")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .appCard(padding: 15, radius: 22)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            TextField("ابحث بالاسم أو القسم...", text: $searchText)
+                .font(.subheadline)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("مسح البحث")
+            }
+        }
+        .appInputStyle()
+    }
+
+    private func filterButton(_ filter: String) -> some View {
+        let isSelected = selectedFilter == filter
+        let color = filter == "الكل" ? AppTheme.brand : appStatusColor(for: filter)
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedFilter = filter
+            }
+        } label: {
+            Text(filter)
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundStyle(isSelected ? Color.white : color)
+                .padding(.horizontal, 15)
+                .padding(.vertical, 9)
+                .background(
+                    isSelected ? color : AppTheme.card,
+                    in: Capsule()
+                )
+                .overlay {
+                    Capsule().stroke(isSelected ? Color.clear : AppTheme.border, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct LogRecordCard: View {
+    let employee: EmployeeRecord
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                AvatarView(name: employee.name, size: 46)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(employee.name)
+                        .font(.subheadline)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(employee.department)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                StatusBadge(status: employee.status)
+            }
+
+            HStack(spacing: 9) {
+                timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
+                timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
+            }
+        }
+        .appCard(padding: 16, radius: 22)
+    }
+
+    private func timeBox(title: String, value: String, icon: String, color: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(color)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+// MARK: - Leave Requests
+
+struct LeaveRequestView: View {
+    @Environment(\.modelContext) private var context
+    @Query private var leaves: [LeaveRequestRecord]
+
+    @State private var empName = "أحمد الغامدي"
+    @State private var leaveType = "استئذان ساعي"
+    @State private var reason = ""
+    @State private var showConfirmation = false
+    @State private var feedbackTrigger = 0
+
+    let types = ["استئذان ساعي", "إجازة مرضية", "إجازة اعتيادية", "مهمة عمل خارجية"]
+
+    private var canSubmit: Bool {
+        !empName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 22) {
-                    if !employees.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Label("اختر اسم الموظف لتسجيل البصمة:", systemImage: "person.fill")
-                                .font(.caption).bold().foregroundStyle(.indigo)
-                            Picker("اسم الموظف", selection: $selectedIndex) {
-                                ForEach(employees.indices, id: \.self) { idx in
-                                    Text("\(employees[idx].name) — \(employees[idx].department)").tag(idx)
-                                }
+                    requestBanner
+
+                    VStack(alignment: .leading, spacing: 18) {
+                        SectionHeading(
+                            title: "طلب جديد",
+                            subtitle: "أدخل التفاصيل التالية ثم أرسل الطلب للإدارة",
+                            icon: "square.and.pencil"
+                        )
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("اسم الموظف")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+
+                            HStack(spacing: 10) {
+                                Image(systemName: "person.fill")
+                                    .font(.subheadline)
+                                    .foregroundStyle(AppTheme.brand)
+                                TextField("اسم الموظف", text: $empName)
+                                    .font(.subheadline)
                             }
-                            .pickerStyle(.menu)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(Color.black.opacity(0.35))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .appInputStyle()
                         }
-                        .padding(14)
-                        .background(.ultraThinMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                    }
 
-                    VStack(spacing: 8) {
-                        Text("🕋 \(Self.ummAlQuraHijriDateString()) (تقويم أم القرى)")
-                            .font(.caption).bold().foregroundStyle(.indigo)
-                        Text(Date.now.formatted(date: .omitted, time: .standard))
-                            .font(.system(size: 34, weight: .heavy, design: .rounded))
-                        Label("داخل النطاق الجغرافي (جدة - المقر الرئيسي)", systemImage: "location.fill")
-                            .font(.caption2).foregroundStyle(.green)
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("نوع الطلب")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
 
-                    Button {
-                        guard let emp = currentEmp else { return }
-                        let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
-                        if emp.status == "حاضر" || emp.status == "متأخر" {
-                            emp.checkOut = nowStr
-                            emp.workHours = "08:00"
-                            emp.status = "منصرف"
-                        } else {
-                            emp.checkIn = nowStr
-                            emp.checkOut = "--:--"
-                            emp.workHours = "00:01"
-                            emp.status = "حاضر"
-                        }
-                        emp.updatedAt = .now
-                    } label: {
-                        VStack(spacing: 10) {
-                            Image(systemName: "touchid")
-                                .font(.system(size: 48))
-                            Text((currentEmp?.status == "حاضر" || currentEmp?.status == "متأخر") ? "تسجيل انصراف" : "تسجيل حضور")
-                                .font(.headline).bold()
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: 170, height: 170)
-                        .background((currentEmp?.status == "حاضر" || currentEmp?.status == "متأخر") ? Color.orange.gradient : Color.green.gradient)
-                        .clipShape(Circle())
-                        .shadow(radius: 14)
-                    }
-
-                    if let emp = currentEmp {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("تسجيل حالة الموظف مباشرة في سجل الدوام:")
-                                .font(.caption).bold().foregroundStyle(.secondary)
-
-                            let statuses: [(String, String, Color)] = [
-                                ("حاضر", emp.checkIn, .green),
-                                ("غائب", emp.checkOut, .red),
-                                ("دورة", "تدريب", .indigo),
-                                ("إجازة", "رسمية", .purple),
-                                ("استراحة", "مؤقتة", .orange),
-                                ("مهمة", "خارجية", .cyan),
-                                ("مكلف", "تكليف رسمي", .teal)
-                            ]
-
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                                ForEach(statuses, id: \.0) { item in
+                            Menu {
+                                ForEach(types, id: \.self) { type in
                                     Button {
-                                        let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
-                                        emp.status = item.0
-                                        if item.0 == "حاضر" {
-                                            emp.checkIn = nowStr
-                                            emp.workHours = "08:00"
-                                        } else if item.0 == "غائب" {
-                                            emp.checkIn = "--:--"
-                                            emp.checkOut = "--:--"
-                                            emp.workHours = "00:00"
-                                        } else {
-                                            if emp.checkIn == "--:--" { emp.checkIn = nowStr }
-                                            emp.workHours = item.0
-                                        }
-                                        emp.updatedAt = .now
-                                        // إضافة سجل جديد في سجل الدوام
-                                        context.insert(EmployeeRecord(
-                                            name: emp.name,
-                                            department: emp.department,
-                                            checkIn: nowStr,
-                                            checkOut: Self.ummAlQuraHijriDateString(),
-                                            workHours: item.0,
-                                            status: item.0
-                                        ))
+                                        leaveType = type
                                     } label: {
-                                        StatBox(title: item.0, value: item.1, color: item.2)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 16)
-                                                    .stroke(emp.status == item.0 ? item.2 : Color.clear, lineWidth: 2)
-                                            )
+                                        HStack {
+                                            Label(type, systemImage: leaveTypeIcon(for: type))
+                                            if leaveType == type {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
                                     }
                                 }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: leaveTypeIcon(for: leaveType))
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.brand)
+
+                                    Text(leaveType)
+                                        .font(.subheadline)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(.primary)
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
+                            .appInputStyle()
                         }
-                    }
-                }
-                .padding()
-            }
-            .navigationTitle("بصمة كلاود (\(loggedInUsername))")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("خروج") {
-                        isLoggedIn = false
-                    }
-                    .foregroundStyle(.red)
-                }
-            }
-        }
-    }
 
-    static func ummAlQuraHijriDateString() -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
-        formatter.locale = Locale(identifier: "ar_SA")
-        formatter.dateFormat = "EEEE، d MMMM yyyy هـ"
-        return formatter.string(from: Date())
-    }
-}
-
-struct StatBox: View {
-    let title: String
-    let value: String
-    let color: Color
-    var body: some View {
-        VStack(spacing: 6) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.subheadline).bold().foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct LogsListView: View {
-    @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
-    var body: some View {
-        NavigationStack {
-            List(employees) { emp in
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(emp.name).font(.headline)
-                        Text(emp.department).font(.caption).foregroundStyle(.indigo)
-                        Text("حضور: \(emp.checkIn) | انصراف: \(emp.checkOut)")
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(emp.status)
-                        .font(.caption).bold()
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Color.indigo.opacity(0.2))
-                        .clipShape(Capsule())
-                }
-            }
-            .navigationTitle("سجل الحضور والانصراف")
-        }
-    }
-}
-
-struct LeaveRequestView: View {
-    @Environment(\.modelContext) private var context
-    @Query private var leaves: [LeaveRequestRecord]
-    @State private var empName = "أحمد الغامدي"
-    @State private var leaveType = "استئذان ساعي"
-    @State private var reason = ""
-
-    let types = ["استئذان ساعي", "إجازة مرضية", "إجازة اعتيادية", "مهمة عمل خارجية"]
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("تقديم طلب جديد") {
-                    TextField("اسم الموظف", text: $empName)
-                    Picker("نوع الطلب", selection: $leaveType) {
-                        ForEach(types, id: \.self) { Text($0) }
-                    }
-                    TextField("السبب والملاحظات", text: $reason)
-                    Button("إرسال الطلب للإدارة") {
-                        guard !reason.isEmpty else { return }
-                        let req = LeaveRequestRecord(employeeName: empName, leaveType: leaveType, dateString: Date.now.formatted(date: .numeric, time: .omitted), reason: reason)
-                        context.insert(req)
-                        reason = ""
-                    }
-                    .bold()
-                }
-
-                Section("الطلبات السابقة") {
-                    ForEach(leaves) { lv in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text("\(lv.employeeName) - \(lv.leaveType)").font(.subheadline).bold()
+                                Text("السبب والملاحظات")
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
                                 Spacer()
-                                Text(lv.approvalStatus).font(.caption).foregroundStyle(.orange)
+                                Text("مطلوب")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
                             }
-                            Text(lv.reason).font(.caption).foregroundStyle(.secondary)
+
+                            ZStack(alignment: .topLeading) {
+                                TextEditor(text: $reason)
+                                    .font(.body)
+                                    .scrollContentBackground(.hidden)
+                                    .frame(minHeight: 112)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 8)
+
+                                if reason.isEmpty {
+                                    Text("اكتب سبب الاستئذان أو الإجازة بوضوح...")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.tertiary)
+                                        .padding(.horizontal, 23)
+                                        .padding(.top, 22)
+                                        .allowsHitTesting(false)
+                                }
+                            }
+                            .background(
+                                AppTheme.softSurface,
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(AppTheme.border, lineWidth: 1)
+                            }
+                        }
+
+                        Button {
+                            submitRequest()
+                        } label: {
+                            Label("إرسال الطلب للإدارة", systemImage: "paperplane.fill")
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(!canSubmit)
+                        .opacity(canSubmit ? 1 : 0.48)
+                    }
+                    .appCard(padding: 20, radius: 26)
+
+                    HStack {
+                        Text("الطلبات السابقة")
+                            .font(.headline)
+                            .fontWeight(.bold)
+
+                        Spacer()
+
+                        if !leaves.isEmpty {
+                            Text("\(leaves.count)")
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundStyle(AppTheme.brand)
+                                .frame(minWidth: 28, minHeight: 28)
+                                .background(AppTheme.brand.opacity(0.11), in: Circle())
+                        }
+                    }
+
+                    if leaves.isEmpty {
+                        EmptyStateView(
+                            icon: "calendar.badge.clock",
+                            title: "لا توجد طلبات سابقة",
+                            subtitle: "الطلبات التي ترسلها ستظهر هنا لتتمكن من متابعة حالتها."
+                        )
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(leaves) { request in
+                                LeaveRequestCard(request: request)
+                            }
                         }
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
             }
-            .navigationTitle("طلبات الاستئذان")
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .appScreenBackground()
+            .navigationTitle("الاستئذان والإجازات")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(AppTheme.canvas, for: .navigationBar)
+            .alert("تم إرسال طلبك", isPresented: $showConfirmation) {
+                Button("تم", role: .cancel) { }
+            } message: {
+                Text("تم تسجيل الطلب وهو الآن قيد مراجعة الإدارة.")
+            }
+            .sensoryFeedback(.success, trigger: feedbackTrigger)
         }
     }
+
+    private var requestBanner: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "calendar.badge.plus")
+                .font(.system(size: 25, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 54, height: 54)
+                .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("طلباتك بسهولة وشفافية")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text("قدّم طلبك وتابع نتيجة المراجعة من هنا")
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.8))
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(
+            LinearGradient(
+                colors: [AppTheme.brand, AppTheme.brandDark],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .shadow(color: AppTheme.brand.opacity(0.16), radius: 16, x: 0, y: 8)
+    }
+
+    private func submitRequest() {
+        guard canSubmit else { return }
+
+        let request = LeaveRequestRecord(
+            employeeName: empName.trimmingCharacters(in: .whitespacesAndNewlines),
+            leaveType: leaveType,
+            dateString: Date.now.formatted(date: .numeric, time: .omitted),
+            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        context.insert(request)
+        reason = ""
+        feedbackTrigger += 1
+        showConfirmation = true
+    }
 }
+
+private struct LeaveRequestCard: View {
+    let request: LeaveRequestRecord
+
+    private var typeColor: Color {
+        appStatusColor(for: request.leaveType)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: leaveTypeIcon(for: request.leaveType))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(typeColor)
+                    .frame(width: 44, height: 44)
+                    .background(typeColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(request.leaveType)
+                        .font(.subheadline)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+
+                    Text(request.employeeName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 4)
+
+                StatusBadge(status: request.approvalStatus)
+            }
+
+            Text(request.reason)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 5) {
+                Image(systemName: "calendar")
+                    .font(.caption2)
+                Text(request.dateString)
+                    .font(.caption2)
+                    .fontWeight(.medium)
+            }
+            .foregroundStyle(.secondary)
+        }
+        .appCard(padding: 16, radius: 22)
+    }
+}
+
+// MARK: - Admin Dashboard
 
 struct AdminDashboardView: View {
     @Binding var isLoggedIn: Bool
+
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
+
     @State private var newName = ""
     @State private var newDept = "تطوير البرمجيات"
+    @State private var showAddedConfirmation = false
+    @State private var employeeToDelete: EmployeeRecord?
+    @State private var feedbackTrigger = 0
+
+    private let managementStates = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
+
+    private var totalCount: Int { employees.count }
+
+    private func count(for status: String) -> Int {
+        employees.filter { $0.status == status }.count
+    }
+
+    private var canAddEmployee: Bool {
+        !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !newDept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var showDeleteConfirmation: Binding<Bool> {
+        Binding(
+            get: { employeeToDelete != nil },
+            set: { isPresented in
+                if !isPresented {
+                    employeeToDelete = nil
+                }
+            }
+        )
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("ملخص اليوم (المسؤول: iboyksa)") {
-                    HStack {
-                        StatBox(title: "الإجمالي", value: "\(employees.count)", color: .white)
-                        StatBox(title: "حاضر/منصرف", value: "\(employees.filter { $0.status == "حاضر" || $0.status == "منصرف" }.count)", color: .green)
-                        StatBox(title: "متأخر/غائب", value: "\(employees.filter { $0.status == "متأخر" || $0.status == "غائب" }.count)", color: .red)
-                    }
-                }
+            ScrollView {
+                VStack(spacing: 20) {
+                    adminHero
 
-                Section("إضافة موظف لقاعدة البيانات") {
-                    TextField("اسم الموظف الثلاثي", text: $newName)
-                    TextField("القسم", text: $newDept)
-                    Button("إضافة للقاعدة") {
-                        guard !newName.isEmpty else { return }
-                        context.insert(EmployeeRecord(name: newName, department: newDept, checkIn: "08:00 AM", status: "حاضر"))
-                        newName = ""
-                    }
-                }
+                    dailySummarySection
 
-                Section("إدارة الموظفين (اضغط لتبديل الحالة)") {
-                    ForEach(employees) { emp in
-                        Button {
-                            let states = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
-                            if let idx = states.firstIndex(of: emp.status) {
-                                emp.status = states[(idx + 1) % states.count]
-                            } else {
-                                emp.status = "حاضر"
+                    addEmployeeCard
+
+                    VStack(alignment: .leading, spacing: 14) {
+                        SectionHeading(
+                            title: "إدارة الفريق",
+                            subtitle: "اضغط على حالة الموظف لتعديلها",
+                            icon: "person.2.fill"
+                        )
+
+                        if employees.isEmpty {
+                            EmptyStateView(
+                                icon: "person.3.sequence.fill",
+                                title: "لا يوجد موظفون",
+                                subtitle: "أضف أول موظف من النموذج بالأعلى ليظهر في هذه القائمة."
+                            )
+                        } else {
+                            VStack(spacing: 0) {
+                                ForEach(employees) { employee in
+                                    managementRow(employee)
+
+                                    if employee.id != employees.last?.id {
+                                        Divider()
+                                            .padding(.leading, 72)
+                                    }
+                                }
                             }
-                        } label: {
-                            HStack {
-                                Text(emp.name).foregroundStyle(.primary)
-                                Spacer()
-                                Text(emp.status).font(.caption).bold().foregroundStyle(.indigo)
-                            }
+                            .appCard(padding: 0, radius: 24)
                         }
                     }
-                    .onDelete { offsets in
-                        for i in offsets { context.delete(employees[i]) }
-                    }
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
             }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .appScreenBackground()
             .navigationTitle("لوحة التحكم")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(AppTheme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("تسجيل خروج") {
+                    Button {
                         isLoggedIn = false
+                    } label: {
+                        Label("خروج", systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.red)
                     }
-                    .foregroundStyle(.red)
                 }
             }
+            .alert("تمت إضافة الموظف", isPresented: $showAddedConfirmation) {
+                Button("تم", role: .cancel) { }
+            } message: {
+                Text("تمت إضافة الموظف إلى قائمة الفريق بنجاح.")
+            }
+            .confirmationDialog(
+                "حذف الموظف؟",
+                isPresented: showDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("حذف الموظف", role: .destructive) {
+                    if let employee = employeeToDelete {
+                        context.delete(employee)
+                    }
+                    employeeToDelete = nil
+                }
+                Button("إلغاء", role: .cancel) {
+                    employeeToDelete = nil
+                }
+            } message: {
+                if let employee = employeeToDelete {
+                    Text("سيتم حذف سجل \(employee.name). هل تريد المتابعة؟")
+                }
+            }
+            .sensoryFeedback(.success, trigger: feedbackTrigger)
         }
+    }
+
+    private var adminHero: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 7) {
+                Label("لوحة المسؤول", systemImage: "shield.fill")
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Color(red: 0.75, green: 0.98, blue: 0.87))
+
+                Text("متابعة واضحة،\nوقرارات أسرع")
+                    .font(.title3)
+                    .fontWeight(.heavy)
+                    .foregroundStyle(.white)
+                    .lineSpacing(3)
+
+                Text("إدارة الحضور وبيانات الفريق من مكان واحد")
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.75))
+            }
+
+            Spacer(minLength: 4)
+
+            Image(systemName: "chart.bar.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 74, height: 74)
+                .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .padding(22)
+        .background(AppTheme.brandGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: AppTheme.brandDeep.opacity(0.2), radius: 20, x: 0, y: 10)
+    }
+
+    private var dailySummarySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeading(
+                title: "الملخص اليومي",
+                subtitle: "توزيع الحالات المسجلة في سجل اليوم",
+                icon: "chart.bar.fill"
+            )
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                spacing: 10
+            ) {
+                AdminMetricCard(title: "الإجمالي", value: totalCount, icon: "person.3.fill", color: AppTheme.brand)
+                AdminMetricCard(title: "حاضرون", value: count(for: "حاضر"), icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر"))
+                AdminMetricCard(title: "متأخرون", value: count(for: "متأخر"), icon: "clock.fill", color: appStatusColor(for: "متأخر"))
+                AdminMetricCard(title: "غائبون", value: count(for: "غائب"), icon: "xmark.circle.fill", color: appStatusColor(for: "غائب"))
+                AdminMetricCard(title: "دورة", value: count(for: "دورة"), icon: appStatusIcon(for: "دورة"), color: appStatusColor(for: "دورة"))
+                AdminMetricCard(title: "إجازة", value: count(for: "إجازة"), icon: appStatusIcon(for: "إجازة"), color: appStatusColor(for: "إجازة"))
+                AdminMetricCard(title: "استراحة", value: count(for: "استراحة"), icon: appStatusIcon(for: "استراحة"), color: appStatusColor(for: "استراحة"))
+                AdminMetricCard(title: "مهمة", value: count(for: "مهمة"), icon: appStatusIcon(for: "مهمة"), color: appStatusColor(for: "مهمة"))
+                AdminMetricCard(title: "مكلف", value: count(for: "مكلف"), icon: appStatusIcon(for: "مكلف"), color: appStatusColor(for: "مكلف"))
+            }
+        }
+    }
+
+    private var addEmployeeCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeading(
+                title: "إضافة موظف",
+                subtitle: "أضف بيانات موظف جديد إلى سجلات الفريق",
+                icon: "person.badge.plus"
+            )
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("الاسم الكامل")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                HStack(spacing: 10) {
+                    Image(systemName: "person.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.brand)
+                    TextField("مثال: محمد العتيبي", text: $newName)
+                        .font(.subheadline)
+                        .submitLabel(.done)
+                }
+                .appInputStyle()
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("القسم")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                HStack(spacing: 10) {
+                    Image(systemName: "building.2.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.brand)
+                    TextField("اسم القسم", text: $newDept)
+                        .font(.subheadline)
+                }
+                .appInputStyle()
+            }
+
+            Button {
+                addEmployee()
+            } label: {
+                Label("إضافة إلى الفريق", systemImage: "plus.circle.fill")
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(!canAddEmployee)
+            .opacity(canAddEmployee ? 1 : 0.48)
+        }
+        .appCard(padding: 20, radius: 26)
+    }
+
+    private func managementRow(_ employee: EmployeeRecord) -> some View {
+        Menu {
+            ForEach(managementStates, id: \.self) { state in
+                Button {
+                    employee.status = state
+                    employee.updatedAt = .now
+                } label: {
+                    HStack {
+                        Label(state, systemImage: appStatusIcon(for: state))
+                        if employee.status == state {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                employeeToDelete = employee
+            } label: {
+                Label("حذف الموظف", systemImage: "trash")
+            }
+        } label: {
+            HStack(spacing: 12) {
+                AvatarView(name: employee.name, size: 44)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(employee.name)
+                        .font(.subheadline)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(employee.department)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                StatusBadge(status: employee.status)
+
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func addEmployee() {
+        guard canAddEmployee else { return }
+
+        context.insert(EmployeeRecord(
+            name: newName.trimmingCharacters(in: .whitespacesAndNewlines),
+            department: newDept.trimmingCharacters(in: .whitespacesAndNewlines),
+            checkIn: "--:--",
+            status: "لم يسجل"
+        ))
+        newName = ""
+        feedbackTrigger += 1
+        showAddedConfirmation = true
+    }
+}
+
+private struct AdminMetricCard: View {
+    let title: String
+    let value: Int
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(color)
+                    .frame(width: 30, height: 30)
+                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                Spacer(minLength: 2)
+
+                Text("\(value)")
+                    .font(.system(size: 23, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.7)
+            }
+
+            Text(title)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .appCard(padding: 12, radius: 19)
     }
 }
