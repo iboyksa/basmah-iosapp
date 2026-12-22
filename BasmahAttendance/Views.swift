@@ -355,7 +355,7 @@ struct MainTabView: View {
 
             LeaveRequestView()
                 .tabItem {
-                    Label("الطلبات", systemImage: "calendar.badge.plus")
+                    Label("الإجازات", systemImage: "calendar")
                 }
 
             if loggedInRole == "admin" {
@@ -1073,204 +1073,282 @@ private struct LogRecordCard: View {
     }
 }
 
-// MARK: - Leave Requests
+// MARK: - Leaves
+
+private func leaveHijriDateString(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
+    formatter.locale = Locale(identifier: "ar_SA")
+    formatter.dateFormat = "d MMMM yyyy هـ"
+    return formatter.string(from: date)
+}
+
+private func leaveDurationText(_ days: Int) -> String {
+    switch days {
+    case 1:
+        return "يوم واحد"
+    case 2:
+        return "يومان"
+    case 3...10:
+        return "\(days) أيام"
+    default:
+        return "\(days) يومًا"
+    }
+}
+
+private func legacyLeaveDate(from value: String) -> Date? {
+    let formats = ["d/M/yyyy", "d-M-yyyy", "yyyy/M/d", "yyyy-MM-dd", "M/d/yyyy"]
+    let locales = ["ar_SA", "en_US_POSIX"]
+
+    for locale in locales {
+        for format in formats {
+            let formatter = DateFormatter()
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.locale = Locale(identifier: locale)
+            formatter.dateFormat = format
+            formatter.isLenient = true
+            if let date = formatter.date(from: value) {
+                return date
+            }
+        }
+    }
+    return nil
+}
 
 struct LeaveRequestView: View {
     @Environment(\.modelContext) private var context
     @Query private var leaves: [LeaveRequestRecord]
+    @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
 
-    @State private var empName = "أحمد الغامدي"
-    @State private var leaveType = "استئذان ساعي"
-    @State private var reason = ""
-    @State private var showConfirmation = false
+    @State private var selectedEmployeeName = ""
+    @State private var leaveDays = 7
+    @State private var startDate = Calendar.current.startOfDay(for: Date())
     @State private var feedbackTrigger = 0
 
-    let types = ["استئذان ساعي", "إجازة مرضية", "إجازة اعتيادية", "مهمة عمل خارجية"]
+    private var employeeNames: [String] {
+        var names: [String] = []
+        for employee in employees where !names.contains(employee.name) {
+            names.append(employee.name)
+        }
+        return names
+    }
 
     private var canSubmit: Bool {
-        !empName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !selectedEmployeeName.isEmpty && leaveDays > 0
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    requestBanner
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 22) {
+                        leaveBanner
 
-                    VStack(alignment: .leading, spacing: 18) {
-                        SectionHeading(
-                            title: "طلب جديد",
-                            subtitle: "أدخل التفاصيل التالية ثم أرسل الطلب للإدارة",
-                            icon: "square.and.pencil"
-                        )
+                        VStack(alignment: .leading, spacing: 20) {
+                            SectionHeading(
+                                title: "إجازة جديدة",
+                                subtitle: "اختر الموظف وحدد مدة الإجازة وتاريخ بدايتها",
+                                icon: "calendar.badge.plus"
+                            )
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("اسم الموظف")
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-
-                            HStack(spacing: 10) {
-                                Image(systemName: "person.fill")
+                            // 1. Employee dropdown
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("اسم الموظف")
                                     .font(.subheadline)
-                                    .foregroundStyle(AppTheme.brand)
-                                TextField("اسم الموظف", text: $empName)
-                                    .font(.subheadline)
-                            }
-                            .appInputStyle()
-                        }
+                                    .fontWeight(.semibold)
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("نوع الطلب")
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-
-                            Menu {
-                                ForEach(types, id: \.self) { type in
-                                    Button {
-                                        leaveType = type
-                                    } label: {
-                                        HStack {
-                                            Label(type, systemImage: leaveTypeIcon(for: type))
-                                            if leaveType == type {
-                                                Image(systemName: "checkmark")
+                                Menu {
+                                    ForEach(employeeNames, id: \.self) { name in
+                                        Button {
+                                            selectedEmployeeName = name
+                                        } label: {
+                                            HStack {
+                                                Text(name)
+                                                if selectedEmployeeName == name {
+                                                    Image(systemName: "checkmark")
+                                                }
                                             }
                                         }
                                     }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: "person.fill")
+                                            .font(.subheadline)
+                                            .foregroundStyle(AppTheme.brand)
+
+                                        Text(employeeNames.isEmpty ? "لا يوجد موظفون" : (selectedEmployeeName.isEmpty ? "اختر الموظف" : selectedEmployeeName))
+                                            .font(.subheadline)
+                                            .fontWeight(.medium)
+                                            .foregroundStyle(employeeNames.isEmpty ? Color.secondary : Color.primary)
+                                            .lineLimit(1)
+
+                                        Spacer()
+
+                                        Image(systemName: "chevron.up.chevron.down")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: leaveTypeIcon(for: leaveType))
-                                        .font(.subheadline)
-                                        .foregroundStyle(AppTheme.brand)
+                                .disabled(employeeNames.isEmpty)
+                                .accessibilityLabel("اختيار اسم الموظف")
+                                .appInputStyle()
+                            }
 
-                                    Text(leaveType)
+                            // 2. Leave duration
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("مدة الإجازة")
                                         .font(.subheadline)
-                                        .fontWeight(.medium)
-                                        .foregroundStyle(.primary)
-
+                                        .fontWeight(.semibold)
                                     Spacer()
-
-                                    Image(systemName: "chevron.up.chevron.down")
+                                    Text("بالأيام")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
-                            }
-                            .appInputStyle()
-                        }
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("السبب والملاحظات")
+                                HStack(spacing: 12) {
+                                    Button {
+                                        leaveDays = max(1, leaveDays - 1)
+                                    } label: {
+                                        Image(systemName: "minus")
+                                            .font(.body.weight(.bold))
+                                            .foregroundStyle(AppTheme.brand)
+                                            .frame(width: 36, height: 36)
+                                            .background(AppTheme.brand.opacity(0.11), in: Circle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(leaveDays <= 1)
+                                    .opacity(leaveDays <= 1 ? 0.4 : 1)
+                                    .accessibilityLabel("إنقاص مدة الإجازة")
+
+                                    Spacer(minLength: 4)
+
+                                    Text(leaveDurationText(leaveDays))
+                                        .font(.headline)
+                                        .fontWeight(.bold)
+                                        .foregroundStyle(.primary)
+                                        .minimumScaleFactor(0.8)
+
+                                    Spacer(minLength: 4)
+
+                                    Button {
+                                        leaveDays = min(365, leaveDays + 1)
+                                    } label: {
+                                        Image(systemName: "plus")
+                                            .font(.body.weight(.bold))
+                                            .foregroundStyle(AppTheme.brand)
+                                            .frame(width: 36, height: 36)
+                                            .background(AppTheme.brand.opacity(0.11), in: Circle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(leaveDays >= 365)
+                                    .opacity(leaveDays >= 365 ? 0.4 : 1)
+                                    .accessibilityLabel("زيادة مدة الإجازة")
+                                }
+                                .appInputStyle()
+                            }
+
+                            // 3. Hijri start date
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("تاريخ بداية الإجازة بالهجري")
                                     .font(.subheadline)
                                     .fontWeight(.semibold)
-                                Spacer()
-                                Text("مطلوب")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+
+                                DatePicker(
+                                    "تاريخ بداية الإجازة",
+                                    selection: $startDate,
+                                    displayedComponents: .date
+                                )
+                                .labelsHidden()
+                                .datePickerStyle(.compact)
+                                .environment(\.calendar, Calendar(identifier: .islamicUmmAlQura))
+                                .environment(\.locale, Locale(identifier: "ar_SA"))
+                                .accessibilityLabel("تاريخ بداية الإجازة بالهجري")
+                                .appInputStyle()
+
+                                Label(leaveHijriDateString(startDate), systemImage: "moon.stars.fill")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .foregroundStyle(AppTheme.brand)
+                                    .padding(.leading, 4)
                             }
 
-                            ZStack(alignment: .topLeading) {
-                                TextEditor(text: $reason)
-                                    .font(.body)
-                                    .scrollContentBackground(.hidden)
-                                    .frame(minHeight: 112)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 8)
+                            Button {
+                                approveLeave(using: proxy)
+                            } label: {
+                                Label("اعتماد", systemImage: "checkmark.circle.fill")
+                            }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .disabled(!canSubmit)
+                            .opacity(canSubmit ? 1 : 0.48)
+                        }
+                        .appCard(padding: 20, radius: 26)
 
-                                if reason.isEmpty {
-                                    Text("اكتب سبب الاستئذان أو الإجازة بوضوح...")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.tertiary)
-                                        .padding(.horizontal, 23)
-                                        .padding(.top, 22)
-                                        .allowsHitTesting(false)
+                        HStack {
+                            Text("الإجازات المسجلة")
+                                .font(.headline)
+                                .fontWeight(.bold)
+
+                            Spacer()
+
+                            if !leaves.isEmpty {
+                                Text("\(leaves.count)")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundStyle(AppTheme.brand)
+                                    .frame(minWidth: 28, minHeight: 28)
+                                    .background(AppTheme.brand.opacity(0.11), in: Circle())
+                            }
+                        }
+
+                        if leaves.isEmpty {
+                            EmptyStateView(
+                                icon: "calendar.badge.checkmark",
+                                title: "لا توجد إجازات مسجلة",
+                                subtitle: "بعد الضغط على اعتماد ستظهر الإجازة هنا مع اسم الموظف ومدته وعدّاد الأيام المتبقية."
+                            )
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(leaves) { request in
+                                    LeaveRequestCard(request: request)
+                                        .id(request.id)
                                 }
                             }
-                            .background(
-                                AppTheme.softSurface,
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            )
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(AppTheme.border, lineWidth: 1)
-                            }
-                        }
-
-                        Button {
-                            submitRequest()
-                        } label: {
-                            Label("إرسال الطلب للإدارة", systemImage: "paperplane.fill")
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
-                        .disabled(!canSubmit)
-                        .opacity(canSubmit ? 1 : 0.48)
-                    }
-                    .appCard(padding: 20, radius: 26)
-
-                    HStack {
-                        Text("الطلبات السابقة")
-                            .font(.headline)
-                            .fontWeight(.bold)
-
-                        Spacer()
-
-                        if !leaves.isEmpty {
-                            Text("\(leaves.count)")
-                                .font(.caption)
-                                .fontWeight(.bold)
-                                .foregroundStyle(AppTheme.brand)
-                                .frame(minWidth: 28, minHeight: 28)
-                                .background(AppTheme.brand.opacity(0.11), in: Circle())
                         }
                     }
-
-                    if leaves.isEmpty {
-                        EmptyStateView(
-                            icon: "calendar.badge.clock",
-                            title: "لا توجد طلبات سابقة",
-                            subtitle: "الطلبات التي ترسلها ستظهر هنا لتتمكن من متابعة حالتها."
-                        )
-                    } else {
-                        LazyVStack(spacing: 12) {
-                            ForEach(leaves) { request in
-                                LeaveRequestCard(request: request)
-                            }
-                        }
-                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
+                .scrollIndicators(.hidden)
+                .appScreenBackground()
+                .navigationTitle("الإجازات")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbarBackground(AppTheme.canvas, for: .navigationBar)
+                .onAppear {
+                    syncSelectedEmployee()
+                }
+                .onChange(of: employeeNames) { _, _ in
+                    syncSelectedEmployee()
+                }
+                .sensoryFeedback(.success, trigger: feedbackTrigger)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .appScreenBackground()
-            .navigationTitle("الاستئذان والإجازات")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(AppTheme.canvas, for: .navigationBar)
-            .alert("تم إرسال طلبك", isPresented: $showConfirmation) {
-                Button("تم", role: .cancel) { }
-            } message: {
-                Text("تم تسجيل الطلب وهو الآن قيد مراجعة الإدارة.")
-            }
-            .sensoryFeedback(.success, trigger: feedbackTrigger)
         }
     }
 
-    private var requestBanner: some View {
+    private var leaveBanner: some View {
         HStack(spacing: 14) {
-            Image(systemName: "calendar.badge.plus")
+            Image(systemName: "calendar")
                 .font(.system(size: 25, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 54, height: 54)
                 .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("طلباتك بسهولة وشفافية")
+                Text("إدارة إجازات الموظفين")
                     .font(.headline)
                     .foregroundStyle(.white)
-                Text("قدّم طلبك وتابع نتيجة المراجعة من هنا")
+                Text("اعتماد سهل ومتابعة مباشرة للأيام المتبقية")
                     .font(.caption)
                     .foregroundStyle(Color.white.opacity(0.8))
             }
@@ -1278,83 +1356,174 @@ struct LeaveRequestView: View {
             Spacer(minLength: 0)
         }
         .padding(18)
-        .background(
-            LinearGradient(
-                colors: [AppTheme.brand, AppTheme.brandDark],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-        )
+        .background(AppTheme.brandGradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .shadow(color: AppTheme.brand.opacity(0.16), radius: 16, x: 0, y: 8)
     }
 
-    private func submitRequest() {
+    private func syncSelectedEmployee() {
+        let names = employeeNames
+        if names.isEmpty {
+            selectedEmployeeName = ""
+        } else if !names.contains(selectedEmployeeName) {
+            selectedEmployeeName = names[0]
+        }
+    }
+
+    private func approveLeave(using proxy: ScrollViewProxy) {
         guard canSubmit else { return }
 
+        let calendar = Calendar.current
+        let normalizedStart = calendar.startOfDay(for: startDate)
         let request = LeaveRequestRecord(
-            employeeName: empName.trimmingCharacters(in: .whitespacesAndNewlines),
-            leaveType: leaveType,
-            dateString: Date.now.formatted(date: .numeric, time: .omitted),
-            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            employeeName: selectedEmployeeName,
+            leaveType: "إجازة",
+            dateString: leaveHijriDateString(normalizedStart),
+            reason: leaveDurationText(leaveDays),
+            approvalStatus: "مقبول",
+            leaveDurationDays: leaveDays,
+            leaveStartDate: normalizedStart
         )
         context.insert(request)
-        reason = ""
         feedbackTrigger += 1
-        showConfirmation = true
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                proxy.scrollTo(request.id, anchor: .bottom)
+            }
+        }
     }
 }
 
 private struct LeaveRequestCard: View {
     let request: LeaveRequestRecord
 
-    private var typeColor: Color {
-        appStatusColor(for: request.leaveType)
+    private var durationDays: Int {
+        max(1, request.leaveDurationDays ?? 1)
+    }
+
+    private var startDate: Date {
+        request.leaveStartDate ?? legacyLeaveDate(from: request.dateString) ?? Date.now
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: leaveTypeIcon(for: request.leaveType))
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(typeColor)
-                    .frame(width: 44, height: 44)
-                    .background(typeColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                AvatarView(name: request.employeeName, size: 46)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(request.leaveType)
-                        .font(.subheadline)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("اسم الموظف")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(request.employeeName)
+                        .font(.headline)
                         .fontWeight(.bold)
                         .foregroundStyle(.primary)
-
-                    Text(request.employeeName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 6)
 
-                StatusBadge(status: request.approvalStatus)
+                Text("إجازة")
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(AppTheme.brand.opacity(0.1), in: Capsule())
             }
 
-            Text(request.reason)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 12) {
+                detailRow(
+                    icon: "clock.fill",
+                    title: "مدة الإجازة",
+                    value: leaveDurationText(durationDays),
+                    color: Color(red: 0.56, green: 0.38, blue: 0.85)
+                )
 
-            HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.caption2)
-                Text(request.dateString)
-                    .font(.caption2)
-                    .fontWeight(.medium)
+                Divider()
+
+                detailRow(
+                    icon: "calendar",
+                    title: "تاريخ البداية",
+                    value: leaveHijriDateString(startDate),
+                    color: AppTheme.brand
+                )
             }
-            .foregroundStyle(.secondary)
+            .padding(12)
+            .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+            TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                countdownView(at: timeline.date)
+            }
         }
         .appCard(padding: 16, radius: 22)
     }
+
+    private func detailRow(icon: String, title: String, value: String, color: Color) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
+                .background(color.opacity(0.11), in: Circle())
+
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            Text(value)
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.trailing)
+                .minimumScaleFactor(0.78)
+        }
+    }
+
+    private func countdownView(at now: Date) -> some View {
+        let remaining = remainingDays(at: now)
+        let accentColor = remaining == 0 ? Color.secondary : AppTheme.brand
+
+        return HStack(spacing: 12) {
+            Image(systemName: remaining == 0 ? "checkmark.seal.fill" : "hourglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(accentColor)
+                .frame(width: 40, height: 40)
+                .background(accentColor.opacity(0.11), in: Circle())
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("الأيام المتبقية")
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.primary)
+                Text(remaining == 0 ? "انتهت الإجازة" : "حتى نهاية الإجازة")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            Text("\(remaining)")
+                .font(.system(size: 32, weight: .heavy, design: .rounded))
+                .foregroundStyle(accentColor)
+                .monospacedDigit()
+        }
+        .padding(13)
+        .background(accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func remainingDays(at now: Date) -> Int {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = calendar.startOfDay(for: now)
+        let firstDay = calendar.startOfDay(for: startDate)
+        let endDate = calendar.date(byAdding: .day, value: durationDays, to: firstDay) ?? firstDay
+        let days = calendar.dateComponents([.day], from: today, to: endDate).day ?? 0
+        return max(0, days)
+    }
 }
+
 
 // MARK: - Admin Dashboard
 
