@@ -1587,6 +1587,8 @@ struct AdminDashboardView: View {
     @State private var showAddedConfirmation = false
     @State private var employeeToDelete: EmployeeRecord?
     @State private var feedbackTrigger = 0
+    @State private var employeeForNameEdit: EmployeeRecord?
+    @State private var nameEditText = ""
 
     private let managementStates = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
 
@@ -1612,6 +1614,17 @@ struct AdminDashboardView: View {
         )
     }
 
+    private var showNameEditBinding: Binding<Bool> {
+        Binding(
+            get: { employeeForNameEdit != nil },
+            set: { isPresented in
+                if !isPresented {
+                    employeeForNameEdit = nil
+                }
+            }
+        )
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -1625,7 +1638,7 @@ struct AdminDashboardView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeading(
                             title: "إدارة الفريق",
-                            subtitle: "اضغط على حالة الموظف لتعديلها",
+                            subtitle: "اضغط على الموظف لتغيير حالته أو تعديل اسمه",
                             icon: "person.2.fill"
                         )
 
@@ -1694,6 +1707,17 @@ struct AdminDashboardView: View {
             } message: {
                 if let employee = employeeToDelete {
                     Text("سيتم حذف سجل \(employee.name). هل تريد المتابعة؟")
+                }
+            }
+            .sheet(isPresented: showNameEditBinding) {
+                if let employee = employeeForNameEdit {
+                    EmployeeNameEditSheet(
+                        text: $nameEditText,
+                        employeeName: employee.name,
+                        department: employee.department,
+                        onSave: { saveEmployeeName() },
+                        onCancel: { cancelEditingName() }
+                    )
                 }
             }
             .sensoryFeedback(.success, trigger: feedbackTrigger)
@@ -1808,6 +1832,26 @@ struct AdminDashboardView: View {
         .appCard(padding: 20, radius: 26)
     }
 
+    private func startEditingName(_ employee: EmployeeRecord) {
+        employeeForNameEdit = employee
+        nameEditText = employee.name
+    }
+
+    private func saveEmployeeName() {
+        guard let employee = employeeForNameEdit else { return }
+        let trimmed = nameEditText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        employee.name = trimmed
+        employee.updatedAt = .now
+        employeeForNameEdit = nil
+        feedbackTrigger += 1
+    }
+
+    private func cancelEditingName() {
+        employeeForNameEdit = nil
+        nameEditText = ""
+    }
+
     private func managementRow(_ employee: EmployeeRecord) -> some View {
         Menu {
             ForEach(managementStates, id: \.self) { state in
@@ -1825,6 +1869,12 @@ struct AdminDashboardView: View {
             }
 
             Divider()
+
+            Button {
+                startEditingName(employee)
+            } label: {
+                Label("تعديل الاسم", systemImage: "pencil")
+            }
 
             Button(role: .destructive) {
                 employeeToDelete = employee
@@ -1875,6 +1925,89 @@ struct AdminDashboardView: View {
         newName = ""
         feedbackTrigger += 1
         showAddedConfirmation = true
+    }
+}
+
+private struct EmployeeNameEditSheet: View {
+    @Binding var text: String
+    let employeeName: String
+    let department: String
+    let onSave: () -> Void
+    let onCancel: () -> Void
+
+    private var trimmedName: String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    AvatarView(name: employeeName, size: 44)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(employeeName)
+                            .font(.subheadline)
+                            .fontWeight(.bold)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+
+                        Text(department)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .appCard(padding: 16, radius: 22)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("الاسم الكامل")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+
+                    HStack(spacing: 10) {
+                        Image(systemName: "person.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.brand)
+                        TextField("مثال: محمد العتيبي", text: $text)
+                            .font(.subheadline)
+                            .submitLabel(.done)
+                            .onSubmit {
+                                if !trimmedName.isEmpty {
+                                    onSave()
+                                }
+                            }
+                    }
+                    .appInputStyle()
+                }
+
+                Spacer(minLength: 8)
+
+                HStack(spacing: 10) {
+                    Button {
+                        onCancel()
+                    } label: {
+                        Label("إلغاء", systemImage: "xmark")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+
+                    Button {
+                        if !trimmedName.isEmpty {
+                            onSave()
+                        }
+                    } label: {
+                        Label("حفظ الاسم", systemImage: "checkmark")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(trimmedName.isEmpty)
+                    .opacity(trimmedName.isEmpty ? 0.48 : 1)
+                }
+            }
+            .padding(20)
+            .appScreenBackground()
+            .navigationTitle("تعديل الاسم")
+            .navigationBarTitleDisplayMode(.inline)
+        }
     }
 }
 
