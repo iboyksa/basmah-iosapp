@@ -1137,6 +1137,16 @@ struct LeaveRequestView: View {
         !selectedEmployeeName.isEmpty && leaveDays > 0
     }
 
+    private var groupedLeaves: [EmployeeLeaveGroup] {
+        var dictionary: [String: [LeaveRequestRecord]] = [:]
+        for request in leaves {
+            dictionary[request.employeeName, default: []].append(request)
+        }
+        return dictionary.keys.sorted().map { name in
+            EmployeeLeaveGroup(employeeName: name, requests: dictionary[name] ?? [])
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -1203,10 +1213,9 @@ struct LeaveRequestView: View {
                                 subtitle: "بعد الضغط على اعتماد ستظهر الإجازة هنا مع اسم الموظف ومدته وعدّاد الأيام المتبقية."
                             )
                         } else {
-                            LazyVStack(spacing: 12) {
-                                ForEach(leaves) { request in
-                                    LeaveRequestCard(request: request)
-                                        .id(request.id)
+                            LazyVStack(spacing: 16) {
+                                ForEach(groupedLeaves) { group in
+                                    EmployeeLeaveGroupCard(group: group)
                                 }
                             }
                         }
@@ -1423,7 +1432,64 @@ struct LeaveRequestView: View {
     }
 }
 
-private struct LeaveRequestCard: View {
+private struct EmployeeLeaveGroup: Identifiable {
+    let employeeName: String
+    let requests: [LeaveRequestRecord]
+
+    var id: String { employeeName }
+}
+
+private struct EmployeeLeaveGroupCard: View {
+    let group: EmployeeLeaveGroup
+
+    private var countTitle: String {
+        group.requests.count == 1 ? "إجازة واحدة" : "\(group.requests.count) إجازات"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                AvatarView(name: group.employeeName, size: 46)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("اسم الموظف")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(group.employeeName)
+                        .font(.headline)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+                }
+
+                Spacer(minLength: 6)
+
+                Text(countTitle)
+                    .font(.caption2)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(AppTheme.brand.opacity(0.11), in: Capsule())
+            }
+            .padding(12)
+            .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(group.requests) { request in
+                    if request.id != group.requests.first?.id {
+                        Divider()
+                    }
+
+                    LeavePeriodSummary(request: request)
+                        .id(request.id)
+                }
+            }
+        }
+        .appCard(padding: 16, radius: 22)
+    }
+}
+
+private struct LeavePeriodSummary: View {
     let request: LeaveRequestRecord
 
     private var durationDays: Int {
@@ -1435,41 +1501,25 @@ private struct LeaveRequestCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                verticalInfoField(
-                    icon: "person.fill",
-                    title: "اسم الموظف",
-                    value: request.employeeName,
-                    color: AppTheme.brand
-                )
+        VStack(alignment: .leading, spacing: 12) {
+            verticalInfoField(
+                icon: "calendar",
+                title: "تاريخ بداية الإجازة بالهجري",
+                value: leaveHijriDateString(startDate),
+                color: AppTheme.brand
+            )
 
-                Divider()
-
-                verticalInfoField(
-                    icon: "calendar",
-                    title: "تاريخ بداية الإجازة بالهجري",
-                    value: leaveHijriDateString(startDate),
-                    color: AppTheme.brand
-                )
-
-                Divider()
-
-                verticalInfoField(
-                    icon: "clock.fill",
-                    title: "مدة الإجازة",
-                    value: leaveDurationText(durationDays),
-                    color: Color(red: 0.56, green: 0.38, blue: 0.85)
-                )
-            }
-            .padding(14)
-            .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            verticalInfoField(
+                icon: "clock.fill",
+                title: "مدة الإجازة",
+                value: leaveDurationText(durationDays),
+                color: Color(red: 0.56, green: 0.38, blue: 0.85)
+            )
 
             TimelineView(.periodic(from: .now, by: 60)) { timeline in
                 countdownView(at: timeline.date)
             }
         }
-        .appCard(padding: 16, radius: 22)
     }
 
     private func verticalInfoField(icon: String, title: String, value: String, color: Color) -> some View {
@@ -1531,7 +1581,6 @@ private struct LeaveRequestCard: View {
         return max(0, days)
     }
 }
-
 
 // MARK: - Admin Dashboard
 
