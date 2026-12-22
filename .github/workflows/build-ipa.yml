@@ -17,11 +17,13 @@ jobs:
 
       - name: Generate Xcode Project (Compatible Format)
         run: |
+          set -euo pipefail
           xcodegen generate
-          sed -i '' 's/objectVersion = 77;/objectVersion = 56;/g' BasmahAttendance.xcodeproj/project.pbxproj
+          sed -i '' -E 's/objectVersion = [0-9]+;/objectVersion = 56;/g' BasmahAttendance.xcodeproj/project.pbxproj
 
       - name: Build Unsigned iOS App
         run: |
+          set +e
           xcodebuild clean build \
             -project BasmahAttendance.xcodeproj \
             -scheme BasmahAttendance \
@@ -30,12 +32,38 @@ jobs:
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+          build_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$build_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          lines = Path("build.log").read_text(errors="replace").splitlines()
+          errors = [line.strip() for line in lines if "error:" in line]
+          if not errors:
+              errors = [line.strip() for line in lines if line.strip()][-12:]
+
+          seen = set()
+          for line in errors:
+              if line in seen:
+                  continue
+              seen.add(line)
+              message = line.replace("%", "%25").replace("\r", "%0D")[:900]
+              print(f"::error::{message}")
+              if len(seen) >= 35:
+                  break
+          PY
+            exit "$build_status"
+          fi
 
       - name: Package into .ipa
         run: |
+          set -euo pipefail
+          rm -rf Payload BasmahAttendance.ipa
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/BasmahAttendance.app Payload/
+          cp -R build/Build/Products/Release-iphoneos/BasmahAttendance.app Payload/
           zip -r BasmahAttendance.ipa Payload
 
       - name: Upload BasmahAttendance.ipa Artifact

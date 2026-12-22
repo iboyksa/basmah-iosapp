@@ -32,13 +32,26 @@ class LeaveRequestRecord {
     var dateString: String
     var reason: String
     var approvalStatus: String // قيد المراجعة، مقبول، مرفوض
+    // Optional fields allow existing stored leave requests to migrate safely.
+    var leaveDurationDays: Int?
+    var leaveStartDate: Date?
 
-    init(employeeName: String, leaveType: String, dateString: String, reason: String, approvalStatus: String = "قيد المراجعة") {
+    init(
+        employeeName: String,
+        leaveType: String,
+        dateString: String,
+        reason: String,
+        approvalStatus: String = "قيد المراجعة",
+        leaveDurationDays: Int? = nil,
+        leaveStartDate: Date? = nil
+    ) {
         self.id = UUID()
         self.employeeName = employeeName
         self.leaveType = leaveType
         self.dateString = dateString
         self.reason = reason
         self.approvalStatus = approvalStatus
+        self.leaveDurationDays = leaveDurationDays
+        self.leaveStartDate = leaveStartDate
     }
 }

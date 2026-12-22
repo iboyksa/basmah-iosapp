@@ -11,13 +11,22 @@ struct BasmahAttendanceApp: App {
         WindowGroup {
             Group {
                 if isLoggedIn {
-                    MainTabView(isLoggedIn: $isLoggedIn, loggedInRole: $loggedInRole, loggedInUsername: $loggedInUsername)
+                    MainTabView(
+                        isLoggedIn: $isLoggedIn,
+                        loggedInRole: $loggedInRole,
+                        loggedInUsername: $loggedInUsername
+                    )
                 } else {
-                    FirebaseLoginView(isLoggedIn: $isLoggedIn, loggedInRole: $loggedInRole, loggedInUsername: $loggedInUsername)
+                    FirebaseLoginView(
+                        isLoggedIn: $isLoggedIn,
+                        loggedInRole: $loggedInRole,
+                        loggedInUsername: $loggedInUsername
+                    )
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
-            .preferredColorScheme(.dark)
+            .tint(AppTheme.brand)
+            .background(AppTheme.canvas)
         }
         .modelContainer(for: [EmployeeRecord.self, LeaveRequestRecord.self])
     }
