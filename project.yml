@@ -17,7 +17,8 @@ targets:
     info:
       path: BasmahAttendance/Info.plist
       properties:
-        CFBundleDisplayName: "بصمة كلاود"
+        CFBundleDisplayName: "تكميل"
+        CFBundleName: "تكميل"
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:

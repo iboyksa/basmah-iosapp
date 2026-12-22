@@ -176,7 +176,7 @@ struct FirebaseLoginView: View {
             BrandLogoView(size: 78)
 
             VStack(spacing: 7) {
-                Text("بصمة كلاود")
+                Text("تكميل")
                     .font(.system(size: 32, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
 
@@ -1471,9 +1471,17 @@ private struct RegisteredLeaveVerticalCard: View {
 
     private var hijriDateParts: DateComponents {
         Calendar(identifier: .islamicUmmAlQura).dateComponents(
-            [.day, .month, .year],
+            [.day, .year],
             from: startDate
         )
+    }
+
+    private var hijriMonthName: String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
+        formatter.locale = Locale(identifier: "ar_SA")
+        formatter.dateFormat = "MMMM"
+        return formatter.string(from: startDate)
     }
 
     var body: some View {
@@ -1520,19 +1528,18 @@ private struct RegisteredLeaveVerticalCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
 
-            // First item in this RTL stack is on the right: day, then month, then year.
-            HStack(spacing: 2) {
-                Text("\(hijriDateParts.day ?? 0)")
-                Text("/")
-                Text("\(hijriDateParts.month ?? 0)")
-                Text("/")
-                Text("\(hijriDateParts.year ?? 0)")
+            // Visual left-to-right positions: year (left), month, day (right).
+            // Reading from the right therefore gives: day, month, year—with no separators on the year.
+            HStack(spacing: 5) {
+                Text(String(hijriDateParts.year ?? 0))
+                Text(hijriMonthName)
+                Text(String(hijriDateParts.day ?? 0))
             }
-            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.layoutDirection, .leftToRight)
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(AppTheme.brand)
             .lineLimit(1)
-            .minimumScaleFactor(0.65)
+            .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, minHeight: 58)
     }
@@ -1560,7 +1567,7 @@ private struct RegisteredLeaveVerticalCard: View {
         let remaining = remainingDays(at: now)
         return compactColumn(
             title: "المتبقي",
-            value: remaining == 0 ? "0 يوم\nانتهت الإجازة" : "\(remaining) يوم",
+            value: remaining == 0 ? "انتهت الإجازة" : "\(remaining) يوم",
             color: remaining == 0 ? Color.secondary : AppTheme.brand
         )
     }
