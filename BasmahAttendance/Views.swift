@@ -1132,6 +1132,18 @@ struct LeaveRequestView: View {
     @State private var leaveDays = 7
     @State private var startDate = Calendar.current.startOfDay(for: Date())
     @State private var feedbackTrigger = 0
+    @State private var leaveToDelete: LeaveRequestRecord?
+
+    private var showLeaveDeleteConfirmation: Binding<Bool> {
+        Binding(
+            get: { leaveToDelete != nil },
+            set: { isPresented in
+                if !isPresented {
+                    leaveToDelete = nil
+                }
+            }
+        )
+    }
 
     private var employeeNames: [String] {
         var names: [String] = []
@@ -1213,8 +1225,10 @@ struct LeaveRequestView: View {
                         } else {
                             LazyVStack(spacing: 12) {
                                 ForEach(leaves) { request in
-                                    RegisteredLeaveVerticalCard(request: request)
-                                        .id(request.id)
+                                    RegisteredLeaveVerticalCard(request: request) {
+                                        leaveToDelete = request
+                                    }
+                                    .id(request.id)
                                 }
                             }
                         }
@@ -1235,7 +1249,26 @@ struct LeaveRequestView: View {
                 .onChange(of: employeeNames) { _, _ in
                     syncSelectedEmployee()
                 }
-                .sensoryFeedback(.success, trigger: feedbackTrigger)
+                .sensoryFeedback(.success, trigger: feedbackTrigger)                .sensoryFeedback(.success, trigger: feedbackTrigger)
+                .confirmationDialog(
+                    "حذف الإجازة المسجلة؟",
+                    isPresented: showLeaveDeleteConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("حذف", role: .destructive) {
+                        if let leave = leaveToDelete {
+                            context.delete(leave)
+                        }
+                        leaveToDelete = nil
+                    }
+                    Button("إلغاء", role: .cancel) {
+                        leaveToDelete = nil
+                    }
+                } message: {
+                    if let leave = leaveToDelete {
+                        Text("سيتم حذف إجازة \(leave.employeeName) نهائياً من السجلات.")
+                    }
+                }
             }
         }
     }
@@ -1434,6 +1467,7 @@ struct LeaveRequestView: View {
 
 private struct RegisteredLeaveVerticalCard: View {
     let request: LeaveRequestRecord
+    let onDelete: () -> Void
 
     private var durationDays: Int {
         max(1, request.leaveDurationDays ?? 1)
@@ -1444,39 +1478,67 @@ private struct RegisteredLeaveVerticalCard: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            // This HStack is explicitly LTR so the visual positions are deterministic:
-            // far-left = المتبقي, far-right = اسم الموظف.
-            TimelineView(.periodic(from: .now, by: 60)) { timeline in
-                remainingCompactColumn(at: timeline.date)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("سجل إجازة", systemImage: "calendar.badge.checkmark")
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button(action: onDelete) {
+                    Image(systemName: "trash.fill")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .frame(width: 30, height: 30)
+                        .background(Color.red.opacity(0.1), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("حذف إجازة \(request.employeeName)")
             }
 
-            Divider().frame(height: 58)
+            Divider()
 
-            compactColumn(
-                title: "المدة",
-                value: leaveDurationText(durationDays),
-                color: Color(red: 0.56, green: 0.38, blue: 0.85)
-            )
+            HStack(alignment: .center, spacing: 4) {
+                // Explicit LTR positions: remaining (leftmost), duration, date, name (rightmost).
+                TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                    remainingCompactColumn(at: timeline.date)
+                }
 
-            Divider().frame(height: 58)
+                Divider().frame(height: 58)
 
-            compactColumn(
-                title: "تاريخ الإجازة",
-                value: compactLeaveHijriDate(startDate),
-                color: AppTheme.brand
-            )
+                compactColumn(
+                    title: "المدة",
+                    value: leaveDurationText(durationDays),
+                    color: Color(red: 0.56, green: 0.38, blue: 0.85)
+                )
 
-            Divider().frame(height: 58)
+                Divider().frame(height: 58)
 
-            compactColumn(
-                title: "اسم الموظف",
-                value: request.employeeName,
-                color: Color.primary
-            )
+                compactColumn(
+                    title: "تاريخ الإجازة",
+                    value: compactLeaveHijriDate(startDate),
+                    color: AppTheme.brand
+                )
+
+                Divider().frame(height: 58)
+
+                compactColumn(
+                    title: "اسم الموظف",
+                    value: request.employeeName,
+                    color: Color.primary
+                )
+            }
+            .environment(\.layoutDirection, .leftToRight)
         }
-        .environment(\.layoutDirection, .leftToRight)
         .appCard(padding: 12, radius: 20)
+        .contextMenu {
+            Button(role: .destructive, action: onDelete) {
+                Label("حذف الإجازة", systemImage: "trash")
+            }
+        }
     }
 
     private func compactColumn(title: String, value: String, color: Color) -> some View {
