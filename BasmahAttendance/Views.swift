@@ -1436,49 +1436,33 @@ private struct LeaveRequestCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                AvatarView(name: request.employeeName, size: 46)
+            VStack(alignment: .leading, spacing: 14) {
+                verticalInfoField(
+                    icon: "person.fill",
+                    title: "اسم الموظف",
+                    value: request.employeeName,
+                    color: AppTheme.brand
+                )
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("اسم الموظف")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(request.employeeName)
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                }
+                Divider()
 
-                Spacer(minLength: 6)
+                verticalInfoField(
+                    icon: "calendar",
+                    title: "تاريخ بداية الإجازة بالهجري",
+                    value: leaveHijriDateString(startDate),
+                    color: AppTheme.brand
+                )
 
-                Text("إجازة")
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(AppTheme.brand)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 7)
-                    .background(AppTheme.brand.opacity(0.1), in: Capsule())
-            }
+                Divider()
 
-            VStack(spacing: 12) {
-                detailRow(
+                verticalInfoField(
                     icon: "clock.fill",
                     title: "مدة الإجازة",
                     value: leaveDurationText(durationDays),
                     color: Color(red: 0.56, green: 0.38, blue: 0.85)
                 )
-
-                Divider()
-
-                detailRow(
-                    icon: "calendar",
-                    title: "تاريخ البداية",
-                    value: leaveHijriDateString(startDate),
-                    color: AppTheme.brand
-                )
             }
-            .padding(12)
+            .padding(14)
             .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             TimelineView(.periodic(from: .now, by: 60)) { timeline in
@@ -1488,27 +1472,22 @@ private struct LeaveRequestCard: View {
         .appCard(padding: 16, radius: 22)
     }
 
-    private func detailRow(icon: String, title: String, value: String, color: Color) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
+    private func verticalInfoField(icon: String, title: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon)
                 .font(.caption)
+                .fontWeight(.medium)
                 .foregroundStyle(color)
-                .frame(width: 28, height: 28)
-                .background(color.opacity(0.11), in: Circle())
-
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            Spacer(minLength: 8)
 
             Text(value)
-                .font(.caption)
+                .font(.subheadline)
                 .fontWeight(.bold)
                 .foregroundStyle(.primary)
-                .multilineTextAlignment(.trailing)
-                .minimumScaleFactor(0.78)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func countdownView(at now: Date) -> some View {
