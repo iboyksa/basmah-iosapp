@@ -1137,14 +1137,39 @@ struct LeaveRequestView: View {
         !selectedEmployeeName.isEmpty && leaveDays > 0
     }
 
-    private var groupedLeaves: [EmployeeLeaveGroup] {
-        var dictionary: [String: [LeaveRequestRecord]] = [:]
-        for request in leaves {
-            dictionary[request.employeeName, default: []].append(request)
+    private var employeeDataList: [EmployeeRecord] {
+        var seenNames = Set<String>()
+        var unique: [EmployeeRecord] = []
+        for employee in employees where !seenNames.contains(employee.name) {
+            seenNames.insert(employee.name)
+            unique.append(employee)
         }
-        return dictionary.keys.sorted().map { name in
-            EmployeeLeaveGroup(employeeName: name, requests: dictionary[name] ?? [])
+        return unique.sorted { $0.name < $1.name }
+    }
+
+    private var employeeDataSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeading(
+                title: "بيانات الموظفين",
+                subtitle: "الأسماء والأقسام والحالة الحالية للموظفين",
+                icon: "person.2.fill"
+            )
+
+            if employeeDataList.isEmpty {
+                EmptyStateView(
+                    icon: "person.3",
+                    title: "لا توجد بيانات موظفين",
+                    subtitle: "سيظهر هنا كل موظف مضاف إلى النظام."
+                )
+            } else {
+                LazyVStack(spacing: 10) {
+                    ForEach(employeeDataList) { employee in
+                        EmployeeDataRowCard(employee: employee)
+                    }
+                }
+            }
         }
+        .padding(.top, 8)
     }
 
     var body: some View {
@@ -1213,12 +1238,15 @@ struct LeaveRequestView: View {
                                 subtitle: "بعد الضغط على اعتماد ستظهر الإجازة هنا مع اسم الموظف ومدته وعدّاد الأيام المتبقية."
                             )
                         } else {
-                            LazyVStack(spacing: 16) {
-                                ForEach(groupedLeaves) { group in
-                                    EmployeeLeaveGroupCard(group: group)
+                            LazyVStack(spacing: 12) {
+                                ForEach(leaves) { request in
+                                    RegisteredLeaveVerticalCard(request: request)
+                                        .id(request.id)
                                 }
                             }
                         }
+
+                        employeeDataSection
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
@@ -1432,64 +1460,7 @@ struct LeaveRequestView: View {
     }
 }
 
-private struct EmployeeLeaveGroup: Identifiable {
-    let employeeName: String
-    let requests: [LeaveRequestRecord]
-
-    var id: String { employeeName }
-}
-
-private struct EmployeeLeaveGroupCard: View {
-    let group: EmployeeLeaveGroup
-
-    private var countTitle: String {
-        group.requests.count == 1 ? "إجازة واحدة" : "\(group.requests.count) إجازات"
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                AvatarView(name: group.employeeName, size: 46)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("اسم الموظف")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(group.employeeName)
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundStyle(.primary)
-                }
-
-                Spacer(minLength: 6)
-
-                Text(countTitle)
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(AppTheme.brand)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(AppTheme.brand.opacity(0.11), in: Capsule())
-            }
-            .padding(12)
-            .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(group.requests) { request in
-                    if request.id != group.requests.first?.id {
-                        Divider()
-                    }
-
-                    LeavePeriodSummary(request: request)
-                        .id(request.id)
-                }
-            }
-        }
-        .appCard(padding: 16, radius: 22)
-    }
-}
-
-private struct LeavePeriodSummary: View {
+private struct RegisteredLeaveVerticalCard: View {
     let request: LeaveRequestRecord
 
     private var durationDays: Int {
@@ -1503,23 +1474,40 @@ private struct LeavePeriodSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             verticalInfoField(
+                icon: "person.fill",
+                title: "اسم الموظف",
+                value: request.employeeName,
+                color: AppTheme.brand
+            )
+
+            Divider()
+
+            verticalInfoField(
                 icon: "calendar",
-                title: "تاريخ بداية الإجازة بالهجري",
+                title: "تاريخ الإجازة",
                 value: leaveHijriDateString(startDate),
                 color: AppTheme.brand
             )
 
+            Divider()
+
             verticalInfoField(
                 icon: "clock.fill",
-                title: "مدة الإجازة",
+                title: "المدة",
                 value: leaveDurationText(durationDays),
                 color: Color(red: 0.56, green: 0.38, blue: 0.85)
             )
 
+            Divider()
+
             TimelineView(.periodic(from: .now, by: 60)) { timeline in
-                countdownView(at: timeline.date)
+                remainingField(at: timeline.date)
             }
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .appCard(padding: 0, radius: 22)
     }
 
     private func verticalInfoField(icon: String, title: String, value: String, color: Color) -> some View {
@@ -1533,43 +1521,40 @@ private struct LeavePeriodSummary: View {
                 .font(.subheadline)
                 .fontWeight(.bold)
                 .foregroundStyle(.primary)
-                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func countdownView(at now: Date) -> some View {
+    private func remainingField(at now: Date) -> some View {
         let remaining = remainingDays(at: now)
-        let accentColor = remaining == 0 ? Color.secondary : AppTheme.brand
+        let color = remaining == 0 ? Color.secondary : AppTheme.brand
 
-        return HStack(spacing: 12) {
-            Image(systemName: remaining == 0 ? "checkmark.seal.fill" : "hourglass")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(accentColor)
-                .frame(width: 40, height: 40)
-                .background(accentColor.opacity(0.11), in: Circle())
+        return VStack(alignment: .leading, spacing: 6) {
+            Label("المتبقي", systemImage: "hourglass")
+                .font(.caption)
+                .fontWeight(.medium)
+                .foregroundStyle(color)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("الأيام المتبقية")
+            HStack(spacing: 8) {
+                Text("\(remaining)")
+                    .font(.title3)
+                    .fontWeight(.heavy)
+                    .monospacedDigit()
+                Text("يوم")
                     .font(.subheadline)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.primary)
-                Text(remaining == 0 ? "انتهت الإجازة" : "حتى نهاية الإجازة")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .fontWeight(.semibold)
+
+                if remaining == 0 {
+                    Text("• انتهت الإجازة")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-
-            Spacer()
-
-            Text("\(remaining)")
-                .font(.system(size: 32, weight: .heavy, design: .rounded))
-                .foregroundStyle(accentColor)
-                .monospacedDigit()
+            .foregroundStyle(remaining == 0 ? Color.secondary : Color.primary)
         }
-        .padding(13)
-        .background(accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func remainingDays(at now: Date) -> Int {
@@ -1579,6 +1564,32 @@ private struct LeavePeriodSummary: View {
         let endDate = calendar.date(byAdding: .day, value: durationDays, to: firstDay) ?? firstDay
         let days = calendar.dateComponents([.day], from: today, to: endDate).day ?? 0
         return max(0, days)
+    }
+}
+
+private struct EmployeeDataRowCard: View {
+    let employee: EmployeeRecord
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AvatarView(name: employee.name, size: 44)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(employee.name)
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.primary)
+                Text(employee.department)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 6)
+
+            StatusBadge(status: employee.status)
+        }
+        .appCard(padding: 14, radius: 18)
     }
 }
 
