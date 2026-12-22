@@ -1083,14 +1083,6 @@ private func leaveHijriDateString(_ date: Date) -> String {
     return formatter.string(from: date)
 }
 
-private func compactLeaveHijriDate(_ date: Date) -> String {
-    let formatter = DateFormatter()
-    formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
-    formatter.locale = Locale(identifier: "ar_SA")
-    formatter.dateFormat = "d/M/yyyy"
-    return formatter.string(from: date)
-}
-
 private func leaveDurationText(_ days: Int) -> String {
     switch days {
     case 1:
@@ -1477,68 +1469,72 @@ private struct RegisteredLeaveVerticalCard: View {
         request.leaveStartDate ?? legacyLeaveDate(from: request.dateString) ?? Date.now
     }
 
+    private var hijriDateParts: DateComponents {
+        Calendar(identifier: .islamicUmmAlQura).dateComponents(
+            [.day, .month, .year],
+            from: startDate
+        )
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("سجل إجازة", systemImage: "calendar.badge.checkmark")
-                    .font(.caption2)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.secondary)
-
-                Spacer()
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash.fill")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .frame(width: 30, height: 30)
-                        .background(Color.red.opacity(0.1), in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("حذف إجازة \(request.employeeName)")
+        HStack(alignment: .center, spacing: 4) {
+            // Explicit LTR positions: remaining (leftmost), duration, date, name (rightmost).
+            TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                remainingCompactColumn(at: timeline.date)
             }
 
-            Divider()
+            Divider().frame(height: 58)
 
-            HStack(alignment: .center, spacing: 4) {
-                // Explicit LTR positions: remaining (leftmost), duration, date, name (rightmost).
-                TimelineView(.periodic(from: .now, by: 60)) { timeline in
-                    remainingCompactColumn(at: timeline.date)
-                }
+            compactColumn(
+                title: "المدة",
+                value: leaveDurationText(durationDays),
+                color: Color(red: 0.56, green: 0.38, blue: 0.85)
+            )
 
-                Divider().frame(height: 58)
+            Divider().frame(height: 58)
 
-                compactColumn(
-                    title: "المدة",
-                    value: leaveDurationText(durationDays),
-                    color: Color(red: 0.56, green: 0.38, blue: 0.85)
-                )
+            hijriDateCompactColumn
 
-                Divider().frame(height: 58)
+            Divider().frame(height: 58)
 
-                compactColumn(
-                    title: "تاريخ الإجازة",
-                    value: compactLeaveHijriDate(startDate),
-                    color: AppTheme.brand
-                )
-
-                Divider().frame(height: 58)
-
-                compactColumn(
-                    title: "اسم الموظف",
-                    value: request.employeeName,
-                    color: Color.primary
-                )
-            }
-            .environment(\.layoutDirection, .leftToRight)
+            compactColumn(
+                title: "اسم الموظف",
+                value: request.employeeName,
+                color: Color.primary
+            )
         }
+        .environment(\.layoutDirection, .leftToRight)
         .appCard(padding: 12, radius: 20)
         .contextMenu {
             Button(role: .destructive, action: onDelete) {
                 Label("حذف الإجازة", systemImage: "trash")
             }
         }
+    }
+
+    private var hijriDateCompactColumn: some View {
+        VStack(spacing: 8) {
+            Text("تاريخ الإجازة")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+
+            // First item in this RTL stack is on the right: day, then month, then year.
+            HStack(spacing: 2) {
+                Text("\(hijriDateParts.day ?? 0)")
+                Text("/")
+                Text("\(hijriDateParts.month ?? 0)")
+                Text("/")
+                Text("\(hijriDateParts.year ?? 0)")
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(AppTheme.brand)
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity, minHeight: 58)
     }
 
     private func compactColumn(title: String, value: String, color: Color) -> some View {
@@ -1555,7 +1551,7 @@ private struct RegisteredLeaveVerticalCard: View {
                 .foregroundStyle(color)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .minimumScaleFactor(0.72)
+                .minimumScaleFactor(0.68)
         }
         .frame(maxWidth: .infinity, minHeight: 58)
     }
@@ -1564,7 +1560,7 @@ private struct RegisteredLeaveVerticalCard: View {
         let remaining = remainingDays(at: now)
         return compactColumn(
             title: "المتبقي",
-            value: "\(remaining) يوم",
+            value: remaining == 0 ? "0 يوم\nانتهت الإجازة" : "\(remaining) يوم",
             color: remaining == 0 ? Color.secondary : AppTheme.brand
         )
     }
