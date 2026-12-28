@@ -413,6 +413,12 @@ struct PunchView: View {
     @State private var yearText = "1448"
     @State private var feedbackTrigger = 0
 
+    @FocusState private var focusedField: PunchField?
+
+    private enum PunchField: Hashable {
+        case day, month, year
+    }
+
     private let periodNames = ["الفترة الثالثة", "الفترة الثانية", "الفترة الأولى"]
 
     // Roster employees only — punch-status log records are excluded here.
@@ -493,6 +499,7 @@ struct PunchView: View {
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .appScreenBackground()
             .navigationTitle("البصمة")
             .navigationBarTitleDisplayMode(.large)
@@ -518,6 +525,9 @@ struct PunchView: View {
                 syncSelectedEmployeeIfNeeded()
             }
             .sensoryFeedback(.success, trigger: feedbackTrigger)
+        }
+        .onTapGesture {
+            focusedField = nil
         }
     }
 
@@ -767,6 +777,11 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
+                    .focused($focusedField, equals: .day)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        focusedField = nil
+                    }
                     .frame(maxWidth: 44)
 
                 Text("/")
@@ -779,6 +794,11 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
+                    .focused($focusedField, equals: .month)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        focusedField = nil
+                    }
                     .frame(maxWidth: 44)
 
                 Text("/")
@@ -791,6 +811,11 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
+                    .focused($focusedField, equals: .year)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        focusedField = nil
+                    }
                     .frame(maxWidth: 64)
             }
             .frame(maxWidth: .infinity)
