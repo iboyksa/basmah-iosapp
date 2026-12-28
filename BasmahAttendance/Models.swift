@@ -19,6 +19,9 @@ class EmployeeRecord {
     // Optional: the punch period this record carries, e.g. "الفترة الأولى".
     var period: String?
 
+    // Optional: the punch date entered manually, e.g. "19/07/1448".
+    var dateString: String?
+
     init(
         name: String,
         department: String,
@@ -27,7 +30,8 @@ class EmployeeRecord {
         workHours: String = "00:00",
         status: String = "لم يسجل",
         employeeID: UUID? = nil,
-        period: String? = nil
+        period: String? = nil,
+        dateString: String? = nil
     ) {
         self.id = UUID()
         self.name = name
@@ -39,6 +43,7 @@ class EmployeeRecord {
         self.updatedAt = .now
         self.employeeID = employeeID
         self.period = period
+        self.dateString = dateString
     }
 }
 

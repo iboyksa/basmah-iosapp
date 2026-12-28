@@ -408,9 +408,12 @@ struct PunchView: View {
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
     @State private var selectedEmployeeID = UUID()
     @State private var selectedPeriod = 0
+    @State private var dayText = "19"
+    @State private var monthText = "07"
+    @State private var yearText = "1448"
     @State private var feedbackTrigger = 0
 
-    private let periodNames = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"]
+    private let periodNames = ["الفترة الثالثة", "الفترة الثانية", "الفترة الأولى"]
 
     // Roster employees only — punch-status log records are excluded here.
     private var rosterEmployees: [EmployeeRecord] {
@@ -732,6 +735,8 @@ struct PunchView: View {
                 icon: "slider.horizontal.3"
             )
 
+            dateField
+
             periodSelector
 
             LazyVGrid(
@@ -746,7 +751,57 @@ struct PunchView: View {
         .appCard(padding: 16, radius: 24)
     }
 
-    // Pinned LTR row: الفترة الأولى (left), الفترة الثانية, الفترة الثالثة (right).
+    // Manual date entry: day (right) / month / year (left) — default 19/07/1448.
+    private var dateField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("التاريخ")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+
+            HStack(spacing: 4) {
+                TextField("يوم", text: $dayText)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.plain)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .textAlignment(.center)
+                    .frame(maxWidth: 44)
+
+                Text("/")
+                    .foregroundStyle(.secondary)
+                    .fontWeight(.bold)
+
+                TextField("شهر", text: $monthText)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.plain)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .textAlignment(.center)
+                    .frame(maxWidth: 44)
+
+                Text("/")
+                    .foregroundStyle(.secondary)
+                    .fontWeight(.bold)
+
+                TextField("سنة", text: $yearText)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.plain)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .textAlignment(.center)
+                    .frame(maxWidth: 64)
+            }
+            .frame(maxWidth: .infinity)
+            .appInputStyle()
+        }
+    }
+
+    // Pinned LTR row: الفترة الثالثة (left), الفترة الثانية, الفترة الأولى (right).
     private var periodSelector: some View {
         HStack(spacing: 8) {
             ForEach(periodNames.indices, id: \.self) { index in
@@ -868,7 +923,8 @@ struct PunchView: View {
             workHours: workHours,
             status: status,
             employeeID: emp.id,
-            period: periodNames[selectedPeriod]
+            period: periodNames[selectedPeriod],
+            dateString: "\(dayText)/\(monthText)/\(yearText)"
         ))
         feedbackTrigger += 1
     }
@@ -1099,6 +1155,9 @@ private struct LogRecordCard: View {
                 timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
                 if let period = employee.period {
                     timeBox(title: "الفترة", value: period, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
+                }
+                if let date = employee.dateString {
+                    timeBox(title: "التاريخ", value: date, icon: "calendar", color: AppTheme.brand)
                 }
             }
         }
