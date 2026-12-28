@@ -767,7 +767,6 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
-                    .textAlignment(.center)
                     .frame(maxWidth: 44)
 
                 Text("/")
@@ -780,7 +779,6 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
-                    .textAlignment(.center)
                     .frame(maxWidth: 44)
 
                 Text("/")
@@ -793,7 +791,6 @@ struct PunchView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
-                    .textAlignment(.center)
                     .frame(maxWidth: 64)
             }
             .frame(maxWidth: .infinity)
