@@ -407,7 +407,10 @@ struct PunchView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
     @State private var selectedEmployeeID = UUID()
+    @State private var selectedPeriod = 0
     @State private var feedbackTrigger = 0
+
+    private let periodNames = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"]
 
     // Roster employees only — punch-status log records are excluded here.
     private var rosterEmployees: [EmployeeRecord] {
@@ -729,6 +732,8 @@ struct PunchView: View {
                 icon: "slider.horizontal.3"
             )
 
+            periodSelector
+
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
                 spacing: 10
@@ -739,6 +744,34 @@ struct PunchView: View {
             }
         }
         .appCard(padding: 16, radius: 24)
+    }
+
+    // Pinned LTR row: الفترة الأولى (left), الفترة الثانية, الفترة الثالثة (right).
+    private var periodSelector: some View {
+        HStack(spacing: 8) {
+            ForEach(periodNames.indices, id: \.self) { index in
+                let isSelected = selectedPeriod == index
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        selectedPeriod = index
+                    }
+                } label: {
+                    Text(periodNames[index])
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            isSelected ? AppTheme.brand : AppTheme.softSurface,
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func statusTile(_ option: PunchStatusOption) -> some View {
@@ -834,7 +867,8 @@ struct PunchView: View {
             checkOut: checkOut,
             workHours: workHours,
             status: status,
-            employeeID: emp.id
+            employeeID: emp.id,
+            period: periodNames[selectedPeriod]
         ))
         feedbackTrigger += 1
     }
@@ -1063,6 +1097,9 @@ private struct LogRecordCard: View {
             HStack(spacing: 9) {
                 timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
                 timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
+                if let period = employee.period {
+                    timeBox(title: "الفترة", value: period, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
+                }
             }
         }
         .appCard(padding: 16, radius: 22)

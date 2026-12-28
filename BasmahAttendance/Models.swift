@@ -16,6 +16,9 @@ class EmployeeRecord {
     // A nil employeeID marks the canonical roster record.
     var employeeID: UUID?
 
+    // Optional: the punch period this record carries, e.g. "الفترة الأولى".
+    var period: String?
+
     init(
         name: String,
         department: String,
@@ -23,7 +26,8 @@ class EmployeeRecord {
         checkOut: String = "--:--",
         workHours: String = "00:00",
         status: String = "لم يسجل",
-        employeeID: UUID? = nil
+        employeeID: UUID? = nil,
+        period: String? = nil
     ) {
         self.id = UUID()
         self.name = name
@@ -34,6 +38,7 @@ class EmployeeRecord {
         self.status = status
         self.updatedAt = .now
         self.employeeID = employeeID
+        self.period = period
     }
 }
 
