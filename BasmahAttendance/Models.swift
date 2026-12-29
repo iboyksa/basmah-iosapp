@@ -22,6 +22,21 @@ class EmployeeRecord {
     // Optional: the punch date entered manually, e.g. "19/07/1448".
     var dateString: String?
 
+    // Keep older log entries readable after shortening the period labels.
+    var displayPeriod: String {
+        let value = period?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch value {
+        case "الأولى", "الفترة الأولى":
+            return "الأولى"
+        case "الثانية", "الفترة الثانية":
+            return "الثانية"
+        case "الثالثة", "الفترة الثالثة":
+            return "الثالثة"
+        default:
+            return value.isEmpty ? "—" : value
+        }
+    }
+
     init(
         name: String,
         department: String,

@@ -348,6 +348,11 @@ struct MainTabView: View {
                     Label("البصمة", systemImage: "touchid")
                 }
 
+            CompletionView()
+                .tabItem {
+                    Label("التكميل", systemImage: "checkmark.seal")
+                }
+
             LogsListView()
                 .tabItem {
                     Label("السجل", systemImage: "list.clipboard.fill")
@@ -419,7 +424,7 @@ struct PunchView: View {
         case day, month, year
     }
 
-    private let periodNames = ["الفترة الثالثة", "الفترة الثانية", "الفترة الأولى"]
+    private let periodNames = ["الثالثة", "الثانية", "الأولى"]
 
     // Roster employees only — punch-status log records are excluded here.
     private var rosterEmployees: [EmployeeRecord] {
@@ -823,7 +828,7 @@ struct PunchView: View {
         }
     }
 
-    // Pinned LTR row: الفترة الثالثة (left), الفترة الثانية, الفترة الأولى (right).
+    // Pinned LTR row: الثالثة (left), الثانية, الأولى (right).
     private var periodSelector: some View {
         HStack(spacing: 8) {
             ForEach(periodNames.indices, id: \.self) { index in
@@ -1176,7 +1181,7 @@ private struct LogRecordCard: View {
                 timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
                 timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
                 if let period = employee.period {
-                    timeBox(title: "الفترة", value: period, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
+                    timeBox(title: "الفترة", value: employee.displayPeriod, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
                 }
                 if let date = employee.dateString {
                     timeBox(title: "التاريخ", value: date, icon: "calendar", color: AppTheme.brand)
