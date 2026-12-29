@@ -918,10 +918,23 @@ struct PunchView: View {
     private func applyStatus(_ status: String) {
         guard let emp = currentEmp else { return }
         let nowStr = Date.now.formatted(date: .omitted, time: .shortened)
+        let periodName = periodNames[selectedPeriod]
+        let dateString = "\(dayText)/\(monthText)/\(yearText)"
 
-        var checkIn = emp.checkIn
-        var checkOut = emp.checkOut
-        var workHours = emp.workHours
+        // Match the employee name, period and date as requested. Prefer the
+        // log linked to this employee if duplicate names already exist.
+        let matchingLogs = employees.filter { record in
+            record.employeeID != nil
+                && record.name == emp.name
+                && record.displayPeriod == periodName
+                && (record.dateString ?? "") == dateString
+        }
+        let existingLog = matchingLogs.first(where: { $0.employeeID == emp.id }) ?? matchingLogs.first
+        let baseRecord = existingLog ?? emp
+
+        var checkIn = baseRecord.checkIn
+        var checkOut = baseRecord.checkOut
+        var workHours = baseRecord.workHours
         switch status {
         case "حاضر":
             checkIn = nowStr
@@ -934,25 +947,35 @@ struct PunchView: View {
             checkOut = "--:--"
             workHours = "00:00"
         default:
-            if emp.checkIn == "--:--" {
+            if baseRecord.checkIn == "--:--" {
                 checkIn = nowStr
             }
             workHours = status
         }
 
-        // The status update is recorded in the attendance log only and never
-        // mutates the roster record shown in the admin panel.
-        context.insert(EmployeeRecord(
-            name: emp.name,
-            department: emp.department,
-            checkIn: checkIn,
-            checkOut: checkOut,
-            workHours: workHours,
-            status: status,
-            employeeID: emp.id,
-            period: periodNames[selectedPeriod],
-            dateString: "\(dayText)/\(monthText)/\(yearText)"
-        ))
+        // Status updates only affect attendance logs, never the roster record
+        // shown in the admin panel. Reuse a matching log instead of duplicating it.
+        if let logToUpdate = existingLog {
+            logToUpdate.status = status
+            logToUpdate.checkIn = checkIn
+            logToUpdate.checkOut = checkOut
+            logToUpdate.workHours = workHours
+            logToUpdate.period = periodName
+            logToUpdate.dateString = dateString
+            logToUpdate.updatedAt = .now
+        } else {
+            context.insert(EmployeeRecord(
+                name: emp.name,
+                department: emp.department,
+                checkIn: checkIn,
+                checkOut: checkOut,
+                workHours: workHours,
+                status: status,
+                employeeID: emp.id,
+                period: periodName,
+                dateString: dateString
+            ))
+        }
         feedbackTrigger += 1
     }
 
