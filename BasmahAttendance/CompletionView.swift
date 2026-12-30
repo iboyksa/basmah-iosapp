@@ -268,7 +268,8 @@ struct CompletionView: View {
             }
             .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(maxWidth: .infinity, height: completionHeaderHeight)
+        .frame(maxWidth: .infinity)
+        .frame(height: completionHeaderHeight)
         .background(AppTheme.softSurface)
     }
 
@@ -311,7 +312,8 @@ struct CompletionView: View {
             }
             .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(maxWidth: .infinity, height: completionRowHeight)
+        .frame(maxWidth: .infinity)
+        .frame(height: completionRowHeight)
         .background(AppTheme.card)
     }
 
