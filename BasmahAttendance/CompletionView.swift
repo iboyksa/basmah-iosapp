@@ -28,6 +28,7 @@ struct CompletionView: View {
     // The header and every result row share the same column widths and row heights.
     private let completionHeaderHeight: CGFloat = 48
     private let completionRowHeight: CGFloat = 76
+    private let completionColumnDividerWidth: CGFloat = 1
 
     private var attendanceLogs: [EmployeeRecord] {
         employees.filter { $0.employeeID != nil }
@@ -261,9 +262,13 @@ struct CompletionView: View {
 
             HStack(spacing: 0) {
                 tableHeaderCell("التاريخ", width: widths[0])
+                columnDivider(height: completionHeaderHeight)
                 tableHeaderCell("ايضاحات", width: widths[1])
+                columnDivider(height: completionHeaderHeight)
                 tableHeaderCell("الملاحظة", width: widths[2])
+                columnDivider(height: completionHeaderHeight)
                 tableHeaderCell("الفترة", width: widths[3])
+                columnDivider(height: completionHeaderHeight)
                 tableHeaderCell("الاسم", width: widths[4])
             }
             .environment(\.layoutDirection, .leftToRight)
@@ -279,7 +284,9 @@ struct CompletionView: View {
 
             HStack(spacing: 0) {
                 tableValueCell(resultDateText(record.dateString), width: widths[0])
+                columnDivider(height: completionRowHeight)
                 tableValueCell(detailsText(record), width: widths[1])
+                columnDivider(height: completionRowHeight)
                 tableValueCell(
                     Text(record.status)
                         .font(.caption)
@@ -290,6 +297,7 @@ struct CompletionView: View {
                         .minimumScaleFactor(0.65),
                     width: widths[2]
                 )
+                columnDivider(height: completionRowHeight)
                 tableValueCell(
                     Text(record.displayPeriod)
                         .font(.caption)
@@ -300,6 +308,7 @@ struct CompletionView: View {
                         .minimumScaleFactor(0.65),
                     width: widths[3]
                 )
+                columnDivider(height: completionRowHeight)
                 tableValueCell(
                     Text(record.name)
                         .font(.caption)
@@ -318,12 +327,20 @@ struct CompletionView: View {
     }
 
     private func completionColumnWidths(totalWidth: CGFloat) -> [CGFloat] {
-        let dateWidth = totalWidth * 0.22
-        let detailsWidth = totalWidth * 0.24
-        let noteWidth = totalWidth * 0.18
-        let periodWidth = totalWidth * 0.16
-        let nameWidth = totalWidth - dateWidth - detailsWidth - noteWidth - periodWidth
+        // Four one-point dividers are included in the available table width.
+        let availableWidth = max(0, totalWidth - completionColumnDividerWidth * 4)
+        let dateWidth = availableWidth * 0.22
+        let detailsWidth = availableWidth * 0.24
+        let noteWidth = availableWidth * 0.18
+        let periodWidth = availableWidth * 0.16
+        let nameWidth = availableWidth - dateWidth - detailsWidth - noteWidth - periodWidth
         return [dateWidth, detailsWidth, noteWidth, periodWidth, nameWidth]
+    }
+
+    private func columnDivider(height: CGFloat) -> some View {
+        Rectangle()
+            .fill(AppTheme.border)
+            .frame(width: completionColumnDividerWidth, height: height)
     }
 
     private func tableHeaderCell(_ title: String, width: CGFloat) -> some View {
