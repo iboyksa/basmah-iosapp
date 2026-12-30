@@ -412,7 +412,8 @@ struct PunchView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
     @State private var selectedEmployeeID = UUID()
-    @State private var selectedPeriod = 0
+    // periodNames is ordered for the visual row; index 2 is الأولى.
+    @State private var selectedPeriod = 2
     @State private var dayText = "19"
     @State private var monthText = "07"
     @State private var yearText = "1448"
@@ -426,9 +427,13 @@ struct PunchView: View {
 
     private let periodNames = ["الثالثة", "الثانية", "الأولى"]
 
-    // Roster employees only — punch-status log records are excluded here.
+    // Roster employees only, oldest addition first; punch logs are excluded.
     private var rosterEmployees: [EmployeeRecord] {
-        employees.filter { $0.employeeID == nil }
+        employees
+            .filter { $0.employeeID == nil }
+            .sorted { left, right in
+                (left.createdAt ?? left.updatedAt) < (right.createdAt ?? right.updatedAt)
+            }
     }
 
     private var currentEmp: EmployeeRecord? {
