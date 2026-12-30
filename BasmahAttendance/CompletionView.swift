@@ -21,6 +21,9 @@ struct CompletionView: View {
     }
 
     private let periodOptions = ["الأولى", "الثانية", "الثالثة"]
+    private let hiddenDetailsStatuses: Set<String> = [
+        "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+    ]
 
     // The table is pinned LTR so its visual left-to-right order is
     // date, details, note, period, name. Reading from the right therefore gives:
@@ -280,11 +283,7 @@ struct CompletionView: View {
         HStack(spacing: 0) {
             // Visual left-to-right: date, details, note, period, name.
             valueCell(
-                Text(record.dateString ?? "—")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75),
+                resultDateText(record.dateString),
                 width: dateWidth
             )
 
@@ -324,13 +323,50 @@ struct CompletionView: View {
     }
 
     private func detailsText(_ record: EmployeeRecord) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("حضور: \(record.checkIn)")
-            Text("انصراف: \(record.checkOut)")
-            Text("ساعات: \(record.workHours)")
+        Group {
+            if record.status == "منصرف" {
+                Text("انصراف: \(record.checkOut)")
+            } else if hiddenDetailsStatuses.contains(record.status) {
+                EmptyView()
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("حضور: \(record.checkIn)")
+                    Text("انصراف: \(record.checkOut)")
+                    Text("ساعات: \(record.workHours)")
+                }
+            }
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func resultDateText(_ value: String?) -> some View {
+        let parts = (value ?? "")
+            .split(separator: "/", omittingEmptySubsequences: false)
+            .map { String($0) }
+        let day = parts.count > 0 && !parts[0].isEmpty ? parts[0] : "—"
+        let month = parts.count > 1 && !parts[1].isEmpty ? parts[1] : "—"
+        let year = parts.count > 2 && !parts[2].isEmpty ? parts[2] : "—"
+
+        return Group {
+            if let date = value, !date.isEmpty {
+                // RTL order: day on the right, then month, then year on the left.
+                HStack(spacing: 2) {
+                    Text(day)
+                    Text("/")
+                    Text(month)
+                    Text("/")
+                    Text(year)
+                }
+            } else {
+                Text("—")
+            }
+        }
+        .font(.caption)
+        .fontWeight(.semibold)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
         .environment(\.layoutDirection, .rightToLeft)
     }
 
