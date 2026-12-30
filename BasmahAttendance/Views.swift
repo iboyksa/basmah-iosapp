@@ -1935,7 +1935,7 @@ struct AdminDashboardView: View {
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
 
     @State private var newName = ""
-    @State private var newDept = "تطوير البرمجيات"
+    @State private var newDept = ""
     @State private var showAddedConfirmation = false
     @State private var employeeToDelete: EmployeeRecord?
     @State private var feedbackTrigger = 0
@@ -1945,8 +1945,13 @@ struct AdminDashboardView: View {
     private let managementStates = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
 
     // Punch-status logs are excluded — الإدارة shows the canonical roster only.
+    // Oldest addition first: the first employee added remains at the top.
     private var rosterEmployees: [EmployeeRecord] {
-        employees.filter { $0.employeeID == nil }
+        employees
+            .filter { $0.employeeID == nil }
+            .sorted { left, right in
+                (left.createdAt ?? left.updatedAt) < (right.createdAt ?? right.updatedAt)
+            }
     }
 
     private var totalCount: Int { rosterEmployees.count }
@@ -1957,7 +1962,6 @@ struct AdminDashboardView: View {
 
     private var canAddEmployee: Bool {
         !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !newDept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var showDeleteConfirmation: Binding<Bool> {
@@ -2155,7 +2159,7 @@ struct AdminDashboardView: View {
                     Image(systemName: "person.fill")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.brand)
-                    TextField("مثال: محمد العتيبي", text: $newName)
+                    TextField("مثال: يحيى همامي", text: $newName)
                         .font(.subheadline)
                         .submitLabel(.done)
                 }
@@ -2180,7 +2184,7 @@ struct AdminDashboardView: View {
             Button {
                 addEmployee()
             } label: {
-                Label("إضافة إلى الفريق", systemImage: "plus.circle.fill")
+                Label("إضافة", systemImage: "plus.circle.fill")
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!canAddEmployee)
@@ -2327,7 +2331,7 @@ private struct EmployeeNameEditSheet: View {
                         Image(systemName: "person.fill")
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.brand)
-                        TextField("مثال: محمد العتيبي", text: $text)
+                        TextField("مثال: يحيى همامي", text: $text)
                             .font(.subheadline)
                             .submitLabel(.done)
                             .onSubmit {

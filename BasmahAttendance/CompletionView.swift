@@ -109,21 +109,31 @@ struct CompletionView: View {
 
     private var filterCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("الفترة")
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("الفترة")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
 
-            periodDropdown
+                        periodDropdown
+                    }
+                    .frame(width: 116)
 
-            Text("التاريخ")
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("التاريخ")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
 
-            dateInput
+                        dateInput
+                    }
+                    .frame(width: 190)
+                }
+            }
 
             Button {
                 fetchRecords()
@@ -173,19 +183,19 @@ struct CompletionView: View {
     // Day is on the right, followed by month and then year to its left.
     private var dateInput: some View {
         HStack(spacing: 4) {
-            dateTextField(placeholder: "يوم", text: $dayText, field: .day, width: 44)
+            dateTextField(placeholder: "يوم", text: $dayText, field: .day, width: 36)
 
             Text("/")
                 .foregroundStyle(.secondary)
                 .fontWeight(.bold)
 
-            dateTextField(placeholder: "شهر", text: $monthText, field: .month, width: 44)
+            dateTextField(placeholder: "شهر", text: $monthText, field: .month, width: 36)
 
             Text("/")
                 .foregroundStyle(.secondary)
                 .fontWeight(.bold)
 
-            dateTextField(placeholder: "سنة", text: $yearText, field: .year, width: 64)
+            dateTextField(placeholder: "سنة", text: $yearText, field: .year, width: 54)
         }
         .frame(maxWidth: .infinity)
         .appInputStyle()
