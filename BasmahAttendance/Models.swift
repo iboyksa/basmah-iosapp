@@ -12,6 +12,9 @@ class EmployeeRecord {
     var status: String // حاضر، منصرف، متأخر، غائب، إجازة
     var updatedAt: Date
 
+    // Optional creation timestamp keeps roster ordering stable for legacy data.
+    var createdAt: Date?
+
     // Optional: when set, this record is a punch-status log linked to its roster employee.
     // A nil employeeID marks the canonical roster record.
     var employeeID: UUID?
@@ -61,6 +64,7 @@ class EmployeeRecord {
         self.workHours = workHours
         self.status = status
         self.updatedAt = .now
+        self.createdAt = .now
         self.employeeID = employeeID
         self.period = period
         self.dateString = dateString
