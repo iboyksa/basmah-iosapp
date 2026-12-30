@@ -1031,8 +1031,14 @@ struct LogsListView: View {
 
     private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
 
+    // New admin employees stay in the roster but are hidden until a punch log
+    // is created. Legacy roster rows remain visible as before.
+    private var visibleEmployees: [EmployeeRecord] {
+        employees.filter { $0.hideFromLog != true }
+    }
+
     private var filteredEmployees: [EmployeeRecord] {
-        employees.filter { employee in
+        visibleEmployees.filter { employee in
             let matchesFilter = selectedFilter == "الكل" || employee.status == selectedFilter
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let matchesSearch = query.isEmpty
@@ -1052,7 +1058,7 @@ struct LogsListView: View {
     }
 
     private var presentNowCount: Int {
-        employees.filter { $0.status == "حاضر" || $0.status == "متأخر" }.count
+        visibleEmployees.filter { $0.status == "حاضر" || $0.status == "متأخر" }.count
     }
 
     private func recordCount(for employee: EmployeeRecord) -> Int {
@@ -1108,8 +1114,8 @@ struct LogsListView: View {
                         if filteredEmployees.isEmpty {
                             EmptyStateView(
                                 icon: searchText.isEmpty ? "tray.fill" : "magnifyingglass",
-                                title: employees.isEmpty ? "لا توجد سجلات بعد" : "لا توجد نتائج مطابقة",
-                                subtitle: employees.isEmpty
+                                title: visibleEmployees.isEmpty ? "لا توجد سجلات بعد" : "لا توجد نتائج مطابقة",
+                                subtitle: visibleEmployees.isEmpty
                                     ? "ستظهر عمليات الحضور والانصراف هنا فور تسجيلها."
                                     : "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
                             )
@@ -1285,7 +1291,7 @@ struct LogsListView: View {
                 Text("ملخص سجلات الدوام")
                     .font(.subheadline)
                     .fontWeight(.bold)
-                Text("الحاضرون حالياً: \(presentNowCount) من أصل \(employees.count) سجل")
+                Text("الحاضرون حالياً: \(presentNowCount) من أصل \(visibleEmployees.count) سجل")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2129,7 +2135,7 @@ struct AdminDashboardView: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeading(
                 title: "إضافة موظف",
-                subtitle: "أضف بيانات موظف جديد إلى سجلات الفريق",
+                subtitle: "أضف بيانات موظف جديد إلى فريق الإدارة",
                 icon: "person.badge.plus"
             )
 
@@ -2264,7 +2270,8 @@ struct AdminDashboardView: View {
             name: newName.trimmingCharacters(in: .whitespacesAndNewlines),
             department: newDept.trimmingCharacters(in: .whitespacesAndNewlines),
             checkIn: "--:--",
-            status: "لم يسجل"
+            status: "لم يسجل",
+            hideFromLog: true
         ))
         newName = ""
         feedbackTrigger += 1
