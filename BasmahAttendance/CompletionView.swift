@@ -25,18 +25,8 @@ struct CompletionView: View {
         "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
-    // The table is pinned LTR so its visual left-to-right order is
-    // date, details, note, period, name. Reading from the right therefore gives:
-    // name, period, note, details, date.
-    private let nameWidth: CGFloat = 120
-    private let periodWidth: CGFloat = 72
-    private let noteWidth: CGFloat = 90
-    private let detailsWidth: CGFloat = 184
-    private let dateWidth: CGFloat = 110
-
-    private var tableWidth: CGFloat {
-        nameWidth + periodWidth + noteWidth + detailsWidth + dateWidth
-    }
+    // Responsive columns keep all five fields visible without horizontal clipping.
+    // Visual left-to-right order: date, details, note, period, name.
 
     private var attendanceLogs: [EmployeeRecord] {
         employees.filter { $0.employeeID != nil }
@@ -251,75 +241,67 @@ struct CompletionView: View {
     }
 
     private var completionTable: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            VStack(spacing: 0) {
-                tableHeader
+        Grid(
+            columns: [
+                GridItem(.fixed(68)),  // date
+                GridItem(.flexible()), // details
+                GridItem(.fixed(58)),  // note
+                GridItem(.fixed(48)),  // period
+                GridItem(.flexible())  // name
+            ],
+            alignment: .leading,
+            horizontalSpacing: 0,
+            verticalSpacing: 0
+        ) {
+            GridRow {
+                gridHeaderCell("التاريخ")
+                gridHeaderCell("ايضاحات")
+                gridHeaderCell("الملاحظة")
+                gridHeaderCell("الفترة")
+                gridHeaderCell("الاسم")
+            }
+            .background(AppTheme.softSurface)
+            .overlay(alignment: .bottom) {
                 Divider()
+            }
 
-                ForEach(fetchedRecords, id: \.id) { record in
-                    completionRow(record)
+            ForEach(fetchedRecords, id: \.id) { record in
+                GridRow {
+                    gridValueCell(resultDateText(record.dateString))
+                    gridValueCell(detailsText(record))
+                    gridValueCell(
+                        Text(record.status)
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(appStatusColor(for: record.status))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.65)
+                    )
+                    gridValueCell(
+                        Text(record.displayPeriod)
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .foregroundStyle(AppTheme.brand)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    )
+                    gridValueCell(
+                        Text(record.name)
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.65)
+                    )
+                }
+                .background(AppTheme.card)
+                .overlay(alignment: .bottom) {
                     Divider()
                 }
             }
-            .frame(width: tableWidth)
-            .appCard(padding: 0, radius: 20)
-        }
-    }
-
-    private var tableHeader: some View {
-        HStack(spacing: 0) {
-            // Visual left-to-right: date, details, note, period, name.
-            headerCell("التاريخ", width: dateWidth)
-            headerCell("ايضاحات", width: detailsWidth)
-            headerCell("الملاحظة", width: noteWidth)
-            headerCell("الفترة", width: periodWidth)
-            headerCell("الاسم", width: nameWidth)
         }
         .environment(\.layoutDirection, .leftToRight)
-        .background(AppTheme.softSurface)
-    }
-
-    private func completionRow(_ record: EmployeeRecord) -> some View {
-        HStack(spacing: 0) {
-            // Visual left-to-right: date, details, note, period, name.
-            valueCell(
-                resultDateText(record.dateString),
-                width: dateWidth
-            )
-
-            valueCell(detailsText(record), width: detailsWidth)
-
-            valueCell(
-                Text(record.status)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(appStatusColor(for: record.status))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75),
-                width: noteWidth
-            )
-
-            valueCell(
-                Text(record.displayPeriod)
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(AppTheme.brand)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75),
-                width: periodWidth
-            )
-
-            valueCell(
-                Text(record.name)
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75),
-                width: nameWidth
-            )
-        }
-        .environment(\.layoutDirection, .leftToRight)
-        .background(AppTheme.card)
+        .frame(maxWidth: .infinity)
+        .appCard(padding: 0, radius: 20)
     }
 
     private func detailsText(_ record: EmployeeRecord) -> some View {
@@ -352,7 +334,7 @@ struct CompletionView: View {
         return Group {
             if let date = value, !date.isEmpty {
                 // RTL order: day on the right, then month, then year on the left.
-                HStack(spacing: 2) {
+                HStack(spacing: 1) {
                     Text(day)
                     Text("/")
                     Text(month)
@@ -363,33 +345,33 @@ struct CompletionView: View {
                 Text("—")
             }
         }
-        .font(.caption)
+        .font(.caption2)
         .fontWeight(.semibold)
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .minimumScaleFactor(0.6)
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func headerCell(_ title: String, width: CGFloat) -> some View {
+    private func gridHeaderCell(_ title: String) -> some View {
         Text(title)
             .font(.caption2)
             .fontWeight(.bold)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.65)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 11)
-            .frame(width: width)
+            .frame(minHeight: 44)
+            .padding(.horizontal, 5)
             .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func valueCell<Content: View>(_ content: Content, width: CGFloat) -> some View {
+    private func gridValueCell<Content: View>(_ content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 10)
-            .frame(width: width)
+            .frame(minHeight: 68)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 8)
             .environment(\.layoutDirection, .rightToLeft)
     }
+
 }
