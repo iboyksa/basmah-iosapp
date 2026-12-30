@@ -25,7 +25,9 @@ struct CompletionView: View {
         "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
-    // Results are vertical cards so every field can be read on its own line.
+    // The header and every result row share the same column widths and row heights.
+    private let completionHeaderHeight: CGFloat = 48
+    private let completionRowHeight: CGFloat = 76
 
     private var attendanceLogs: [EmployeeRecord] {
         employees.filter { $0.employeeID != nil }
@@ -240,74 +242,131 @@ struct CompletionView: View {
     }
 
     private var completionTable: some View {
-        LazyVStack(spacing: 12) {
+        VStack(spacing: 0) {
+            tableHeader
+            Divider()
+
             ForEach(fetchedRecords, id: \.id) { record in
-                completionCard(record)
+                completionRow(record)
+                Divider()
             }
         }
         .frame(maxWidth: .infinity)
+        .appCard(padding: 0, radius: 20)
     }
 
-    private func completionCard(_ record: EmployeeRecord) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            completionField(
-                title: "الاسم",
-                value: Text(record.name)
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .lineLimit(2)
-            )
+    private var tableHeader: some View {
+        GeometryReader { geometry in
+            let widths = completionColumnWidths(totalWidth: geometry.size.width)
 
-            completionField(
-                title: "الفترة",
-                value: Text(record.displayPeriod)
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(AppTheme.brand)
-            )
-
-            completionField(
-                title: "الملاحظة",
-                value: Text(record.status)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(appStatusColor(for: record.status))
-            )
-
-            if !hiddenDetailsStatuses.contains(record.status) {
-                completionField(title: "ايضاحات", value: detailsText(record))
+            HStack(spacing: 0) {
+                tableHeaderCell("التاريخ", width: widths[0])
+                tableHeaderCell("ايضاحات", width: widths[1])
+                tableHeaderCell("الملاحظة", width: widths[2])
+                tableHeaderCell("الفترة", width: widths[3])
+                tableHeaderCell("الاسم", width: widths[4])
             }
-
-            completionField(title: "التاريخ", value: resultDateText(record.dateString))
+            .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard(padding: 16, radius: 20)
+        .frame(maxWidth: .infinity, height: completionHeaderHeight)
+        .background(AppTheme.softSurface)
     }
 
-    private func completionField<Content: View>(title: String, value: Content) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption2)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
+    private func completionRow(_ record: EmployeeRecord) -> some View {
+        GeometryReader { geometry in
+            let widths = completionColumnWidths(totalWidth: geometry.size.width)
 
-            value
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                tableValueCell(resultDateText(record.dateString), width: widths[0])
+                tableValueCell(detailsText(record), width: widths[1])
+                tableValueCell(
+                    Text(record.status)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(appStatusColor(for: record.status))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.65),
+                    width: widths[2]
+                )
+                tableValueCell(
+                    Text(record.displayPeriod)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .foregroundStyle(AppTheme.brand)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65),
+                    width: widths[3]
+                )
+                tableValueCell(
+                    Text(record.name)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.65),
+                    width: widths[4]
+                )
+            }
+            .environment(\.layoutDirection, .leftToRight)
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .frame(maxWidth: .infinity, height: completionRowHeight)
+        .background(AppTheme.card)
+    }
+
+    private func completionColumnWidths(totalWidth: CGFloat) -> [CGFloat] {
+        let dateWidth = totalWidth * 0.22
+        let detailsWidth = totalWidth * 0.24
+        let noteWidth = totalWidth * 0.18
+        let periodWidth = totalWidth * 0.16
+        let nameWidth = totalWidth - dateWidth - detailsWidth - noteWidth - periodWidth
+        return [dateWidth, detailsWidth, noteWidth, periodWidth, nameWidth]
+    }
+
+    private func tableHeaderCell(_ title: String, width: CGFloat) -> some View {
+        Text(title)
+            .font(.caption2)
+            .fontWeight(.bold)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .padding(.horizontal, 4)
+            .frame(width: width, height: completionHeaderHeight, alignment: .center)
+            .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func tableValueCell<Content: View>(_ content: Content, width: CGFloat) -> some View {
+        content
+            .padding(.horizontal, 6)
+            .frame(width: width, height: completionRowHeight, alignment: .center)
+            .environment(\.layoutDirection, .rightToLeft)
     }
 
     private func detailsText(_ record: EmployeeRecord) -> some View {
         Group {
             if record.status == "منصرف" {
                 Text("انصراف: \(record.checkOut)")
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             } else if hiddenDetailsStatuses.contains(record.status) {
                 EmptyView()
             } else {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .center, spacing: 3) {
                     Text("حضور: \(record.checkIn)")
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                     Text("انصراف: \(record.checkOut)")
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                     Text("ساعات: \(record.workHours)")
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                 }
             }
         }
