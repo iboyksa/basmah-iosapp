@@ -1020,10 +1020,14 @@ private struct TimeSummaryItem: View {
 // MARK: - Attendance Logs
 
 struct LogsListView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
 
     @State private var searchText = ""
     @State private var selectedFilter = "الكل"
+    @State private var isSelecting = false
+    @State private var selectedEmployeeIDs: Set<UUID> = []
+    @State private var showDeleteConfirmation = false
 
     private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
 
@@ -1038,8 +1042,21 @@ struct LogsListView: View {
         }
     }
 
+    private var rosterEmployees: [EmployeeRecord] {
+        employees.filter { $0.employeeID == nil }
+    }
+
+    private var selectableEmployees: [EmployeeRecord] {
+        let visibleEmployeeIDs = Set(filteredEmployees.map { $0.employeeID ?? $0.id })
+        return rosterEmployees.filter { visibleEmployeeIDs.contains($0.id) }
+    }
+
     private var presentNowCount: Int {
         employees.filter { $0.status == "حاضر" || $0.status == "متأخر" }.count
+    }
+
+    private func recordCount(for employee: EmployeeRecord) -> Int {
+        employees.filter { ($0.employeeID ?? $0.id) == employee.id }.count
     }
 
     var body: some View {
@@ -1059,30 +1076,48 @@ struct LogsListView: View {
                         .padding(.vertical, 2)
                     }
 
-                    HStack {
-                        Text("آخر السجلات")
-                            .font(.headline)
-                            .fontWeight(.bold)
-                        Spacer()
-                        Text("\(filteredEmployees.count) سجل")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 4)
+                    if isSelecting {
+                        selectionToolbar
 
-                    if filteredEmployees.isEmpty {
-                        EmptyStateView(
-                            icon: searchText.isEmpty ? "tray.fill" : "magnifyingglass",
-                            title: employees.isEmpty ? "لا توجد سجلات بعد" : "لا توجد نتائج مطابقة",
-                            subtitle: employees.isEmpty
-                                ? "ستظهر عمليات الحضور والانصراف هنا فور تسجيلها."
-                                : "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
-                        )
+                        if selectableEmployees.isEmpty {
+                            EmptyStateView(
+                                icon: "tray.fill",
+                                title: "لا يوجد موظفون للاختيار",
+                                subtitle: "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
+                            )
+                        } else {
+                            LazyVStack(spacing: 10) {
+                                ForEach(selectableEmployees, id: \.id) { employee in
+                                    employeeSelectionRow(employee)
+                                }
+                            }
+                        }
                     } else {
-                        LazyVStack(spacing: 12) {
-                            ForEach(filteredEmployees) { employee in
-                                LogRecordCard(employee: employee)
+                        HStack {
+                            Text("آخر السجلات")
+                                .font(.headline)
+                                .fontWeight(.bold)
+                            Spacer()
+                            Text("\(filteredEmployees.count) سجل")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 4)
+
+                        if filteredEmployees.isEmpty {
+                            EmptyStateView(
+                                icon: searchText.isEmpty ? "tray.fill" : "magnifyingglass",
+                                title: employees.isEmpty ? "لا توجد سجلات بعد" : "لا توجد نتائج مطابقة",
+                                subtitle: employees.isEmpty
+                                    ? "ستظهر عمليات الحضور والانصراف هنا فور تسجيلها."
+                                    : "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
+                            )
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(filteredEmployees) { employee in
+                                    LogRecordCard(employee: employee)
+                                }
                             }
                         }
                     }
@@ -1097,7 +1132,145 @@ struct LogsListView: View {
             .navigationTitle("سجل الدوام")
             .navigationBarTitleDisplayMode(.large)
             .toolbarBackground(AppTheme.canvas, for: .navigationBar)
+            .toolbar {
+                // The app uses RTL, so topBarTrailing places the trash icon on the left.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        if isSelecting {
+                            requestDelete()
+                        } else {
+                            startSelection()
+                        }
+                    } label: {
+                        Image(systemName: isSelecting ? "trash.fill" : "trash")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.red)
+                            .frame(width: 38, height: 38)
+                            .background(Color.red.opacity(0.1), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSelecting && selectedEmployeeIDs.isEmpty)
+                    .opacity(isSelecting && selectedEmployeeIDs.isEmpty ? 0.4 : 1)
+                    .accessibilityLabel(isSelecting ? "حذف السجلات المحددة" : "تحديد السجلات للحذف")
+                }
+            }
+            .confirmationDialog(
+                "حذف السجلات المحددة؟",
+                isPresented: $showDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("حذف", role: .destructive) {
+                    deleteSelectedEmployees()
+                }
+                Button("إلغاء", role: .cancel) {
+                    showDeleteConfirmation = false
+                }
+            } message: {
+                Text("سيتم حذف الموظفين المحددين وجميع سجلاتهم، بما في ذلك سجلات الموظفين الأساسية في الإدارة. لا يمكن التراجع عن هذا الإجراء.")
+            }
         }
+    }
+
+    private var selectionToolbar: some View {
+        HStack(spacing: 10) {
+            Button("اختيار الكل") {
+                selectedEmployeeIDs = Set(selectableEmployees.map(\.id))
+            }
+            .font(.caption)
+            .fontWeight(.bold)
+            .foregroundStyle(AppTheme.brand)
+
+            Spacer(minLength: 0)
+
+            Text("\(selectedEmployeeIDs.count) محدد")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Button("إلغاء") {
+                cancelSelection()
+            }
+            .font(.caption)
+            .fontWeight(.bold)
+            .foregroundStyle(.red)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func employeeSelectionRow(_ employee: EmployeeRecord) -> some View {
+        let isSelected = selectedEmployeeIDs.contains(employee.id)
+
+        return Button {
+            toggleEmployeeSelection(employee)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? AppTheme.brand : Color.secondary)
+
+                AvatarView(name: employee.name, size: 40)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(employee.name)
+                        .font(.subheadline)
+                        .fontWeight(.bold)
+                        .lineLimit(1)
+
+                    Text(employee.department)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Text("\(recordCount(for: employee)) سجل")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .background(
+                isSelected ? AppTheme.brand.opacity(0.12) : AppTheme.card,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? AppTheme.brand : AppTheme.border, lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toggleEmployeeSelection(_ employee: EmployeeRecord) {
+        if selectedEmployeeIDs.contains(employee.id) {
+            selectedEmployeeIDs.remove(employee.id)
+        } else {
+            selectedEmployeeIDs.insert(employee.id)
+        }
+    }
+
+    private func startSelection() {
+        isSelecting = true
+        selectedEmployeeIDs.removeAll()
+    }
+
+    private func cancelSelection() {
+        isSelecting = false
+        selectedEmployeeIDs.removeAll()
+        showDeleteConfirmation = false
+    }
+
+    private func requestDelete() {
+        guard !selectedEmployeeIDs.isEmpty else { return }
+        showDeleteConfirmation = true
+    }
+
+    private func deleteSelectedEmployees() {
+        let idsToDelete = selectedEmployeeIDs
+        let recordsToDelete = employees.filter { record in
+            idsToDelete.contains(record.employeeID ?? record.id)
+        }
+        recordsToDelete.forEach { context.delete($0) }
+        cancelSelection()
     }
 
     private var summaryStrip: some View {
