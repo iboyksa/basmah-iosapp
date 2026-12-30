@@ -384,15 +384,15 @@ struct CompletionView: View {
             detailsColumnWidth = max(detailsColumnWidth, detailsContentWidth(for: record) + 12)
             noteColumnWidth = max(
                 noteColumnWidth,
-                measureTextWidth(record.status, style: .caption, weight: .semibold) + 12
+                measureTextWidth(record.status, style: .caption1, weight: .semibold) + 12
             )
             periodColumnWidth = max(
                 periodColumnWidth,
-                measureTextWidth(record.displayPeriod, style: .caption, weight: .bold) + 12
+                measureTextWidth(record.displayPeriod, style: .caption1, weight: .bold) + 12
             )
             nameColumnWidth = max(
                 nameColumnWidth,
-                measureTextWidth(record.name, style: .caption, weight: .bold) + 12
+                measureTextWidth(record.name, style: .caption1, weight: .bold) + 12
             )
         }
 
@@ -411,10 +411,10 @@ struct CompletionView: View {
         weight: UIFont.Weight = .regular
     ) -> CGFloat {
         guard !text.isEmpty else { return 0 }
-        let preferredFont = UFont.preferredFont(forTextStyle: style)
-        let font = UFont.systemFont(ofSize: preferredFont.pointSize, weight: weight)
+        let preferredFont = UIFont.preferredFont(forTextStyle: style)
+        let font = UIFont.systemFont(ofSize: preferredFont.pointSize, weight: weight)
         let width = (text as NSString).size(withAttributes: [.font: font]).width
-        return width.rounded(.up)
+        return ceil(width)
     }
 
     private func columnDivider(height: CGFloat) -> some View {
