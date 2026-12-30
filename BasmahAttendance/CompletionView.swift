@@ -241,67 +241,63 @@ struct CompletionView: View {
     }
 
     private var completionTable: some View {
-        Grid(
-            columns: [
-                GridItem(.fixed(68)),  // date
-                GridItem(.flexible()), // details
-                GridItem(.fixed(58)),  // note
-                GridItem(.fixed(48)),  // period
-                GridItem(.flexible())  // name
-            ],
-            alignment: .leading,
-            horizontalSpacing: 0,
-            verticalSpacing: 0
-        ) {
-            GridRow {
-                gridHeaderCell("التاريخ")
-                gridHeaderCell("ايضاحات")
-                gridHeaderCell("الملاحظة")
-                gridHeaderCell("الفترة")
-                gridHeaderCell("الاسم")
-            }
-            .background(AppTheme.softSurface)
-            .overlay(alignment: .bottom) {
-                Divider()
-            }
+        VStack(spacing: 0) {
+            tableHeader
+            Divider()
 
             ForEach(fetchedRecords, id: \.id) { record in
-                GridRow {
-                    gridValueCell(resultDateText(record.dateString))
-                    gridValueCell(detailsText(record))
-                    gridValueCell(
-                        Text(record.status)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(appStatusColor(for: record.status))
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.65)
-                    )
-                    gridValueCell(
-                        Text(record.displayPeriod)
-                            .font(.caption)
-                            .fontWeight(.bold)
-                            .foregroundStyle(AppTheme.brand)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    )
-                    gridValueCell(
-                        Text(record.name)
-                            .font(.caption)
-                            .fontWeight(.bold)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.65)
-                    )
-                }
-                .background(AppTheme.card)
-                .overlay(alignment: .bottom) {
-                    Divider()
-                }
+                completionRow(record)
+                Divider()
             }
         }
-        .environment(\.layoutDirection, .leftToRight)
         .frame(maxWidth: .infinity)
         .appCard(padding: 0, radius: 20)
+    }
+
+    private var tableHeader: some View {
+        HStack(spacing: 0) {
+            // Visual left-to-right: date, details, note, period, name.
+            gridHeaderCell("التاريخ")
+            gridHeaderCell("ايضاحات")
+            gridHeaderCell("الملاحظة")
+            gridHeaderCell("الفترة")
+            gridHeaderCell("الاسم")
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .background(AppTheme.softSurface)
+    }
+
+    private func completionRow(_ record: EmployeeRecord) -> some View {
+        HStack(spacing: 0) {
+            // Visual left-to-right: date, details, note, period, name.
+            gridValueCell(resultDateText(record.dateString))
+            gridValueCell(detailsText(record))
+            gridValueCell(
+                Text(record.status)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(appStatusColor(for: record.status))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.65)
+            )
+            gridValueCell(
+                Text(record.displayPeriod)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(AppTheme.brand)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            )
+            gridValueCell(
+                Text(record.name)
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.65)
+            )
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .background(AppTheme.card)
     }
 
     private func detailsText(_ record: EmployeeRecord) -> some View {
