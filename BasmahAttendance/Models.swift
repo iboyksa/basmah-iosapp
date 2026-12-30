@@ -22,6 +22,10 @@ class EmployeeRecord {
     // Optional: the punch date entered manually, e.g. "19/07/1448".
     var dateString: String?
 
+    // New admin roster employees can be hidden from the log until their first
+    // punch-status log exists. Nil keeps legacy roster records visible.
+    var hideFromLog: Bool?
+
     // Keep older log entries readable after shortening the period labels.
     var displayPeriod: String {
         let value = period?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -46,7 +50,8 @@ class EmployeeRecord {
         status: String = "لم يسجل",
         employeeID: UUID? = nil,
         period: String? = nil,
-        dateString: String? = nil
+        dateString: String? = nil,
+        hideFromLog: Bool? = nil
     ) {
         self.id = UUID()
         self.name = name
@@ -59,6 +64,7 @@ class EmployeeRecord {
         self.employeeID = employeeID
         self.period = period
         self.dateString = dateString
+        self.hideFromLog = hideFromLog
     }
 }
 
