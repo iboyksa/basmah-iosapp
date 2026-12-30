@@ -21,7 +21,8 @@ struct CompletionView: View {
     }
 
     private let periodOptions = ["الأولى", "الثانية", "الثالثة"]
-    private let hiddenDetailsStatuses: Set<String> = [
+    // These records keep the details column visible with empty content.
+    private let emptyDetailsStatuses: Set<String> = [
         "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
@@ -370,8 +371,8 @@ struct CompletionView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
-            } else if hiddenDetailsStatuses.contains(record.status) {
-                EmptyView()
+            } else if emptyDetailsStatuses.contains(record.status) {
+                Text("")
             } else {
                 VStack(alignment: .center, spacing: 3) {
                     Text("حضور: \(record.checkIn)")
