@@ -1026,7 +1026,7 @@ struct LogsListView: View {
     @State private var searchText = ""
     @State private var selectedFilter = "الكل"
     @State private var isSelecting = false
-    @State private var selectedEmployeeIDs: Set<UUID> = []
+    @State private var selectedRecordIDs: Set<UUID> = []
     @State private var showDeleteConfirmation = false
 
     private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
@@ -1048,21 +1048,12 @@ struct LogsListView: View {
         }
     }
 
-    private var rosterEmployees: [EmployeeRecord] {
-        employees.filter { $0.employeeID == nil }
-    }
-
-    private var selectableEmployees: [EmployeeRecord] {
-        let visibleEmployeeIDs = Set(filteredEmployees.map { $0.employeeID ?? $0.id })
-        return rosterEmployees.filter { visibleEmployeeIDs.contains($0.id) }
+    private var selectableLogs: [EmployeeRecord] {
+        filteredEmployees.filter { $0.employeeID != nil }
     }
 
     private var presentNowCount: Int {
         visibleEmployees.filter { $0.status == "حاضر" || $0.status == "متأخر" }.count
-    }
-
-    private func recordCount(for employee: EmployeeRecord) -> Int {
-        employees.filter { ($0.employeeID ?? $0.id) == employee.id }.count
     }
 
     var body: some View {
@@ -1085,16 +1076,16 @@ struct LogsListView: View {
                     if isSelecting {
                         selectionToolbar
 
-                        if selectableEmployees.isEmpty {
+                        if selectableLogs.isEmpty {
                             EmptyStateView(
                                 icon: "tray.fill",
-                                title: "لا يوجد موظفون للاختيار",
-                                subtitle: "جرّب تغيير عبارة البحث أو اختيار فلتر آخر."
+                                title: "لا توجد سجلات للاختيار",
+                                subtitle: "ستظهر تواريخ سجلات البصمة هنا لاختيار السجل المطلوب حذفه."
                             )
                         } else {
                             LazyVStack(spacing: 10) {
-                                ForEach(selectableEmployees, id: \.id) { employee in
-                                    employeeSelectionRow(employee)
+                                ForEach(selectableLogs, id: \.id) { record in
+                                    logSelectionRow(record)
                                 }
                             }
                         }
@@ -1155,8 +1146,8 @@ struct LogsListView: View {
                             .background(Color.red.opacity(0.1), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(isSelecting && selectedEmployeeIDs.isEmpty)
-                    .opacity(isSelecting && selectedEmployeeIDs.isEmpty ? 0.4 : 1)
+                    .disabled(isSelecting && selectedRecordIDs.isEmpty)
+                    .opacity(isSelecting && selectedRecordIDs.isEmpty ? 0.4 : 1)
                     .accessibilityLabel(isSelecting ? "حذف السجلات المحددة" : "تحديد السجلات للحذف")
                 }
             }
@@ -1166,13 +1157,13 @@ struct LogsListView: View {
                 titleVisibility: .visible
             ) {
                 Button("حذف", role: .destructive) {
-                    deleteSelectedEmployees()
+                    deleteSelectedLogs()
                 }
                 Button("إلغاء", role: .cancel) {
                     showDeleteConfirmation = false
                 }
             } message: {
-                Text("سيتم حذف الموظفين المحددين وجميع سجلاتهم، بما في ذلك سجلات الموظفين الأساسية في الإدارة. لا يمكن التراجع عن هذا الإجراء.")
+                Text("سيتم حذف السجلات المحددة فقط. لن تُحذف بقية سجلات الموظف أو سجله الأساسي في الإدارة.")
             }
         }
     }
@@ -1180,7 +1171,7 @@ struct LogsListView: View {
     private var selectionToolbar: some View {
         HStack(spacing: 10) {
             Button("اختيار الكل") {
-                selectedEmployeeIDs = Set(selectableEmployees.map(\.id))
+                selectedRecordIDs = Set(selectableLogs.map(\.id))
             }
             .font(.caption)
             .fontWeight(.bold)
@@ -1188,7 +1179,7 @@ struct LogsListView: View {
 
             Spacer(minLength: 0)
 
-            Text("\(selectedEmployeeIDs.count) محدد")
+            Text("\(selectedRecordIDs.count) محدد")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -1202,36 +1193,52 @@ struct LogsListView: View {
         .padding(.horizontal, 4)
     }
 
-    private func employeeSelectionRow(_ employee: EmployeeRecord) -> some View {
-        let isSelected = selectedEmployeeIDs.contains(employee.id)
+    private func logSelectionRow(_ record: EmployeeRecord) -> some View {
+        let isSelected = selectedRecordIDs.contains(record.id)
 
         return Button {
-            toggleEmployeeSelection(employee)
+            toggleLogSelection(record)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isSelected ? AppTheme.brand : Color.secondary)
 
-                AvatarView(name: employee.name, size: 40)
+                AvatarView(name: record.name, size: 40)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(employee.name)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(record.name)
                         .font(.subheadline)
                         .fontWeight(.bold)
                         .lineLimit(1)
 
-                    Text(employee.department)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Image(systemName: "calendar")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.brand)
+
+                        Text(record.dateString ?? "بلا تاريخ")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppTheme.brand)
+                            .lineLimit(1)
+                    }
+
+                    if let period = record.period {
+                        Text(record.displayPeriod)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
 
                 Spacer(minLength: 4)
 
-                Text("\(recordCount(for: employee)) سجل")
+                Text(record.status)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(appStatusColor(for: record.status))
+                    .lineLimit(1)
             }
             .padding(12)
             .background(
@@ -1246,34 +1253,34 @@ struct LogsListView: View {
         .buttonStyle(.plain)
     }
 
-    private func toggleEmployeeSelection(_ employee: EmployeeRecord) {
-        if selectedEmployeeIDs.contains(employee.id) {
-            selectedEmployeeIDs.remove(employee.id)
+    private func toggleLogSelection(_ record: EmployeeRecord) {
+        if selectedRecordIDs.contains(record.id) {
+            selectedRecordIDs.remove(record.id)
         } else {
-            selectedEmployeeIDs.insert(employee.id)
+            selectedRecordIDs.insert(record.id)
         }
     }
 
     private func startSelection() {
         isSelecting = true
-        selectedEmployeeIDs.removeAll()
+        selectedRecordIDs.removeAll()
     }
 
     private func cancelSelection() {
         isSelecting = false
-        selectedEmployeeIDs.removeAll()
+        selectedRecordIDs.removeAll()
         showDeleteConfirmation = false
     }
 
     private func requestDelete() {
-        guard !selectedEmployeeIDs.isEmpty else { return }
+        guard !selectedRecordIDs.isEmpty else { return }
         showDeleteConfirmation = true
     }
 
-    private func deleteSelectedEmployees() {
-        let idsToDelete = selectedEmployeeIDs
+    private func deleteSelectedLogs() {
+        let idsToDelete = selectedRecordIDs
         let recordsToDelete = employees.filter { record in
-            idsToDelete.contains(record.employeeID ?? record.id)
+            record.employeeID != nil && idsToDelete.contains(record.id)
         }
         recordsToDelete.forEach { context.delete($0) }
         cancelSelection()
