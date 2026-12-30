@@ -25,8 +25,7 @@ struct CompletionView: View {
         "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
-    // Responsive columns keep all five fields visible without horizontal clipping.
-    // Visual left-to-right order: date, details, note, period, name.
+    // Results are vertical cards so every field can be read on its own line.
 
     private var attendanceLogs: [EmployeeRecord] {
         employees.filter { $0.employeeID != nil }
@@ -241,63 +240,61 @@ struct CompletionView: View {
     }
 
     private var completionTable: some View {
-        VStack(spacing: 0) {
-            tableHeader
-            Divider()
-
+        LazyVStack(spacing: 12) {
             ForEach(fetchedRecords, id: \.id) { record in
-                completionRow(record)
-                Divider()
+                completionCard(record)
             }
         }
         .frame(maxWidth: .infinity)
-        .appCard(padding: 0, radius: 20)
     }
 
-    private var tableHeader: some View {
-        HStack(spacing: 0) {
-            // Visual left-to-right: date, details, note, period, name.
-            gridHeaderCell("التاريخ")
-            gridHeaderCell("ايضاحات")
-            gridHeaderCell("الملاحظة")
-            gridHeaderCell("الفترة")
-            gridHeaderCell("الاسم")
-        }
-        .environment(\.layoutDirection, .leftToRight)
-        .background(AppTheme.softSurface)
-    }
-
-    private func completionRow(_ record: EmployeeRecord) -> some View {
-        HStack(spacing: 0) {
-            // Visual left-to-right: date, details, note, period, name.
-            gridValueCell(resultDateText(record.dateString))
-            gridValueCell(detailsText(record))
-            gridValueCell(
-                Text(record.status)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(appStatusColor(for: record.status))
+    private func completionCard(_ record: EmployeeRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            completionField(
+                title: "الاسم",
+                value: Text(record.name)
+                    .font(.subheadline)
+                    .fontWeight(.bold)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.65)
             )
-            gridValueCell(
-                Text(record.displayPeriod)
+
+            completionField(
+                title: "الفترة",
+                value: Text(record.displayPeriod)
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.brand)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
             )
-            gridValueCell(
-                Text(record.name)
+
+            completionField(
+                title: "الملاحظة",
+                value: Text(record.status)
                     .font(.caption)
-                    .fontWeight(.bold)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.65)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(appStatusColor(for: record.status))
             )
+
+            if !hiddenDetailsStatuses.contains(record.status) {
+                completionField(title: "ايضاحات", value: detailsText(record))
+            }
+
+            completionField(title: "التاريخ", value: resultDateText(record.dateString))
         }
-        .environment(\.layoutDirection, .leftToRight)
-        .background(AppTheme.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCard(padding: 16, radius: 20)
+    }
+
+    private func completionField<Content: View>(title: String, value: Content) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+
+            value
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private func detailsText(_ record: EmployeeRecord) -> some View {
@@ -348,26 +345,5 @@ struct CompletionView: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func gridHeaderCell(_ title: String) -> some View {
-        Text(title)
-            .font(.caption2)
-            .fontWeight(.bold)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.65)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: 44)
-            .padding(.horizontal, 5)
-            .environment(\.layoutDirection, .rightToLeft)
-    }
-
-    private func gridValueCell<Content: View>(_ content: Content) -> some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: 68)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 8)
-            .environment(\.layoutDirection, .rightToLeft)
-    }
 
 }
