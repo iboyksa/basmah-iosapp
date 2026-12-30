@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 // MARK: - Completion / Tamkeel
 
@@ -26,7 +27,7 @@ struct CompletionView: View {
         "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
-    // The header and every result row share the same column widths and row heights.
+    // Column widths follow the longest content, while header and rows stay aligned.
     private let completionHeaderHeight: CGFloat = 48
     private let completionRowHeight: CGFloat = 76
     private let completionColumnDividerWidth: CGFloat = 1
@@ -330,12 +331,90 @@ struct CompletionView: View {
     private func completionColumnWidths(totalWidth: CGFloat) -> [CGFloat] {
         // Four one-point dividers are included in the available table width.
         let availableWidth = max(0, totalWidth - completionColumnDividerWidth * 4)
-        let dateWidth = availableWidth * 0.22
-        let detailsWidth = availableWidth * 0.24
-        let noteWidth = availableWidth * 0.18
-        let periodWidth = availableWidth * 0.16
-        let nameWidth = availableWidth - dateWidth - detailsWidth - noteWidth - periodWidth
-        return [dateWidth, detailsWidth, noteWidth, periodWidth, nameWidth]
+        guard availableWidth > 0 else {
+            return Array<CGFloat>(repeating: 0, count: 5)
+        }
+
+        let minimumWidths: [CGFloat] = [52, 54, 48, 44, 52]
+        let idealWidths = zip(completionIdealColumnWidths(), minimumWidths).map {
+            max($0, $1)
+        }
+        let minimumTotal = minimumWidths.reduce(CGFloat(0), +)
+        let idealTotal = idealWidths.reduce(CGFloat(0), +)
+
+        if minimumTotal > availableWidth {
+            let scale = availableWidth / minimumTotal
+            var widths = minimumWidths.map { $0 * scale }
+            widths[4] = availableWidth - widths[0] - widths[1] - widths[2] - widths[3]
+            return widths
+        }
+
+        if idealTotal <= availableWidth {
+            let scale = availableWidth / idealTotal
+            var widths = idealWidths.map { $0 * scale }
+            widths[4] = availableWidth - widths[0] - widths[1] - widths[2] - widths[3]
+            return widths
+        }
+
+        // Keep the minimum widths and distribute the remaining space by content need.
+        let remainingWidth = availableWidth - minimumTotal
+        let desiredExtras = zip(idealWidths, minimumWidths).map { $0 - $1 }
+        let desiredTotal = desiredExtras.reduce(CGFloat(0), +)
+        var widths = minimumWidths.indices.map { index in
+            minimumWidths[index] + remainingWidth * desiredExtras[index] / desiredTotal
+        }
+        widths[4] = availableWidth - widths[0] - widths[1] - widths[2] - widths[3]
+        return widths
+    }
+
+    private func completionIdealColumnWidths() -> [CGFloat] {
+        var dateColumnWidth = measureTextWidth("التاريخ", style: .caption2, weight: .bold) + 8
+        var detailsColumnWidth = measureTextWidth("ايضاحات", style: .caption2, weight: .bold) + 8
+        var noteColumnWidth = measureTextWidth("الملاحظة", style: .caption2, weight: .bold) + 8
+        var periodColumnWidth = measureTextWidth("الفترة", style: .caption2, weight: .bold) + 8
+        var nameColumnWidth = measureTextWidth("الاسم", style: .caption2, weight: .bold) + 8
+
+        for record in fetchedRecords {
+            let dateValue = record.dateString ?? ""
+            let measuredDate = dateValue.isEmpty ? "—" : dateValue
+            dateColumnWidth = max(
+                dateColumnWidth,
+                measureTextWidth(measuredDate, style: .caption2, weight: .semibold) + 16
+            )
+            detailsColumnWidth = max(detailsColumnWidth, detailsContentWidth(for: record) + 12)
+            noteColumnWidth = max(
+                noteColumnWidth,
+                measureTextWidth(record.status, style: .caption, weight: .semibold) + 12
+            )
+            periodColumnWidth = max(
+                periodColumnWidth,
+                measureTextWidth(record.displayPeriod, style: .caption, weight: .bold) + 12
+            )
+            nameColumnWidth = max(
+                nameColumnWidth,
+                measureTextWidth(record.name, style: .caption, weight: .bold) + 12
+            )
+        }
+
+        return [dateColumnWidth, detailsColumnWidth, noteColumnWidth, periodColumnWidth, nameColumnWidth]
+    }
+
+    private func detailsContentWidth(for record: EmployeeRecord) -> CGFloat {
+        detailLines(for: record).reduce(CGFloat(0)) { partialWidth, line in
+            max(partialWidth, measureTextWidth(line, style: .caption2))
+        }
+    }
+
+    private func measureTextWidth(
+        _ text: String,
+        style: UIFont.TextStyle,
+        weight: UIFont.Weight = .regular
+    ) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        let preferredFont = UFont.preferredFont(forTextStyle: style)
+        let font = UFont.systemFont(ofSize: preferredFont.pointSize, weight: weight)
+        let width = (text as NSString).size(withAttributes: [.font: font]).width
+        return width.rounded(.up)
     }
 
     private func columnDivider(height: CGFloat) -> some View {
@@ -364,30 +443,27 @@ struct CompletionView: View {
             .environment(\.layoutDirection, .rightToLeft)
     }
 
+    private func detailLines(for record: EmployeeRecord) -> [String] {
+        if record.status == "منصرف" {
+            return ["انصراف: \(record.checkOut)"]
+        }
+        if emptyDetailsStatuses.contains(record.status) {
+            return [""]
+        }
+        return [
+            "حضور: \(record.checkIn)",
+            "انصراف: \(record.checkOut)",
+            "ساعات: \(record.workHours)"
+        ]
+    }
+
     private func detailsText(_ record: EmployeeRecord) -> some View {
-        Group {
-            if record.status == "منصرف" {
-                Text("انصراف: \(record.checkOut)")
+        VStack(alignment: .center, spacing: 3) {
+            ForEach(detailLines(for: record), id: \.self) { line in
+                Text(line)
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
-            } else if emptyDetailsStatuses.contains(record.status) {
-                Text("")
-            } else {
-                VStack(alignment: .center, spacing: 3) {
-                    Text("حضور: \(record.checkIn)")
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                    Text("انصراف: \(record.checkOut)")
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                    Text("ساعات: \(record.workHours)")
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                }
             }
         }
         .font(.caption2)
