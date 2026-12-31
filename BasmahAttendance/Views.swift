@@ -732,6 +732,7 @@ struct PunchView: View {
             .disabled(currentEmp == nil)
             .accessibilityLabel(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
             .accessibilityHint("اضغط لتسجيل العملية للموظف المحدد")
+            .hidden()
 
             VStack(spacing: 4) {
                 Text(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
