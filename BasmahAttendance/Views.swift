@@ -498,11 +498,6 @@ struct PunchView: View {
                         statusSection
                     }
 
-                    if let employee = currentEmp {
-                        timeSummaryCard(employee: employee)
-                            .hidden()
-                    }
-
                     punchControl
                 }
                 .padding(.horizontal, 20)
@@ -695,46 +690,6 @@ struct PunchView: View {
 
     private var punchControl: some View {
         VStack(spacing: 12) {
-            Button {
-                recordPunch()
-            } label: {
-                ZStack {
-                    Circle()
-                        .stroke(actionColor.opacity(0.1), lineWidth: 1.5)
-                        .frame(width: 222, height: 222)
-
-                    Circle()
-                        .fill(actionColor.opacity(0.09))
-                        .frame(width: 200, height: 200)
-
-                    Circle()
-                        .fill(actionGradient)
-                        .frame(width: 166, height: 166)
-                        .shadow(color: actionColor.opacity(0.3), radius: 20, x: 0, y: 12)
-                        .overlay {
-                            Circle()
-                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                                .frame(width: 153, height: 153)
-                        }
-
-                    VStack(spacing: 8) {
-                        Image(systemName: "touchid")
-                            .font(.system(size: 58, weight: .light))
-
-                        Text(isCheckedIn ? "انصراف" : "حضور")
-                            .font(.headline)
-                            .fontWeight(.bold)
-                    }
-                    .foregroundStyle(.white)
-                }
-                .frame(width: 230, height: 230)
-            }
-            .buttonStyle(PunchButtonStyle())
-            .disabled(currentEmp == nil)
-            .accessibilityLabel(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
-            .accessibilityHint("اضغط لتسجيل العملية للموظف المحدد")
-            .hidden()
-
             VStack(spacing: 4) {
                 Text(isCheckedIn ? "تسجيل انصراف" : "تسجيل حضور")
                     .font(.title3)
