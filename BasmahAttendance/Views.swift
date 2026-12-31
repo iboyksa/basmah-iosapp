@@ -494,15 +494,16 @@ struct PunchView: View {
                         employeeSelector
                     }
 
-                    if let employee = currentEmp {
-                        timeSummaryCard(employee: employee)
-                    }
-
-                    punchControl
-
                     if currentEmp != nil {
                         statusSection
                     }
+
+                    if let employee = currentEmp {
+                        timeSummaryCard(employee: employee)
+                            .hidden()
+                    }
+
+                    punchControl
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
