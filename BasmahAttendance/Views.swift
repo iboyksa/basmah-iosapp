@@ -373,6 +373,18 @@ struct MainTabView: View {
         .tint(AppTheme.brand)
         .onAppear {
             seedDefaultDataIfNeeded()
+            normalizeAbsentStatuses()
+        }
+    }
+
+    private func normalizeAbsentStatuses() {
+        var didChange = false
+        for record in employees where record.status == "غائب" {
+            record.status = "غياب"
+            didChange = true
+        }
+        if didChange {
+            try? context.save()
         }
     }
 
@@ -383,7 +395,7 @@ struct MainTabView: View {
             EmployeeRecord(name: "سارة القحطاني", department: "الموارد البشرية", checkIn: "08:02 AM", checkOut: "04:05 PM", workHours: "08:03", status: "منصرف"),
             EmployeeRecord(name: "خالد العتيبي", department: "المبيعات والتسويق", checkIn: "09:18 AM", checkOut: "--:--", workHours: "05:12", status: "متأخر"),
             EmployeeRecord(name: "نورة الدوسري", department: "الشؤون المالية", checkIn: "07:50 AM", checkOut: "04:00 PM", workHours: "08:10", status: "منصرف"),
-            EmployeeRecord(name: "فهد الزهراني", department: "العمليات والجودة", checkIn: "--:--", checkOut: "--:--", workHours: "00:00", status: "غائب")
+            EmployeeRecord(name: "فهد الزهراني", department: "العمليات والجودة", checkIn: "--:--", checkOut: "--:--", workHours: "00:00", status: "غياب")
         ]
         samples.forEach { context.insert($0) }
     }
@@ -449,7 +461,7 @@ struct PunchView: View {
     }
 
     private var effectiveStatus: String {
-        currentStatusLog?.status ?? currentEmp?.status ?? "لم يسجل"
+        normalizedAttendanceStatus(for: currentStatusLog?.status ?? currentEmp?.status ?? "لم يسجل")
     }
 
     private var isCheckedIn: Bool {
@@ -474,7 +486,7 @@ struct PunchView: View {
         [
             PunchStatusOption(title: "متأخر", icon: "exclamationmark.circle.fill", color: appStatusColor(for: "متأخر")),
             PunchStatusOption(title: "منصرف", icon: "arrow.right.circle.fill", color: appStatusColor(for: "منصرف")),
-            PunchStatusOption(title: "غائب", icon: "xmark.circle.fill", color: appStatusColor(for: "غائب")),
+            PunchStatusOption(title: "غياب", icon: "xmark.circle.fill", color: appStatusColor(for: "غياب")),
             PunchStatusOption(title: "إجازة", icon: "calendar.badge.checkmark", color: appStatusColor(for: "إجازة")),
             PunchStatusOption(title: "استراحة", icon: "cup.and.saucer.fill", color: appStatusColor(for: "استراحة")),
             PunchStatusOption(title: "دورة", icon: "graduationcap.fill", color: appStatusColor(for: "دورة")),
@@ -904,7 +916,7 @@ struct PunchView: View {
             workHours = "00:01"
         case "منصرف":
             checkOut = nowStr
-        case "غائب":
+        case "غائب", "غياب":
             checkIn = "--:--"
             checkOut = "--:--"
             workHours = "00:00"
@@ -982,7 +994,8 @@ private struct TimeSummaryItem: View {
 // MARK: - Attendance Logs
 
 fileprivate func logDisplayStatus(for status: String) -> String {
-    (status == "اجازة" || status == "إجازة") ? "استراحة" : status
+    let normalizedStatus = normalizedAttendanceStatus(for: status)
+    return (normalizedStatus == "اجازة" || normalizedStatus == "إجازة") ? "استراحة" : normalizedStatus
 }
 
 struct LogsListView: View {
@@ -995,7 +1008,7 @@ struct LogsListView: View {
     @State private var selectedRecordIDs: Set<UUID> = []
     @State private var showDeleteConfirmation = false
 
-    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "استراحة"]
+    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غياب", "استراحة"]
 
     // New admin employees stay in the roster but are hidden until a punch log
     // is created. Legacy roster rows remain visible as before.
@@ -1331,7 +1344,7 @@ private struct LogRecordCard: View {
     let employee: EmployeeRecord
 
     private let statusesWithoutAttendanceTimes: Set<String> = [
-        "غائب", "اجازة", "إجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+        "غائب", "غياب", "اجازة", "إجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
     private var hidesAttendanceTimes: Bool {
@@ -1952,7 +1965,7 @@ struct AdminDashboardView: View {
     @State private var employeeForNameEdit: EmployeeRecord?
     @State private var nameEditText = ""
 
-    private let managementStates = ["حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
+    private let managementStates = ["حاضر", "منصرف", "متأخر", "غياب", "إجازة"]
 
     // Punch-status logs are excluded — الإدارة shows the canonical roster only.
     // Oldest addition first: the first employee added remains at the top.
@@ -1962,12 +1975,6 @@ struct AdminDashboardView: View {
             .sorted { left, right in
                 (left.createdAt ?? left.updatedAt) < (right.createdAt ?? right.updatedAt)
             }
-    }
-
-    private var totalCount: Int { rosterEmployees.count }
-
-    private func count(for status: String) -> Int {
-        rosterEmployees.filter { $0.status == status }.count
     }
 
     private var canAddEmployee: Bool {
@@ -2001,8 +2008,6 @@ struct AdminDashboardView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     adminHero
-
-                    dailySummarySection
 
                     addEmployeeCard
 
@@ -2127,31 +2132,6 @@ struct AdminDashboardView: View {
         .shadow(color: AppTheme.brandDeep.opacity(0.2), radius: 20, x: 0, y: 10)
     }
 
-    private var dailySummarySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeading(
-                title: "الملخص اليومي",
-                subtitle: "توزيع الحالات المسجلة في سجل اليوم",
-                icon: "chart.bar.fill"
-            )
-
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-                spacing: 10
-            ) {
-                AdminMetricCard(title: "الإجمالي", value: totalCount, icon: "person.3.fill", color: AppTheme.brand)
-                AdminMetricCard(title: "حاضرون", value: count(for: "حاضر"), icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر"))
-                AdminMetricCard(title: "متأخرون", value: count(for: "متأخر"), icon: "clock.fill", color: appStatusColor(for: "متأخر"))
-                AdminMetricCard(title: "غائبون", value: count(for: "غائب"), icon: "xmark.circle.fill", color: appStatusColor(for: "غائب"))
-                AdminMetricCard(title: "دورة", value: count(for: "دورة"), icon: appStatusIcon(for: "دورة"), color: appStatusColor(for: "دورة"))
-                AdminMetricCard(title: "إجازة", value: count(for: "إجازة"), icon: appStatusIcon(for: "إجازة"), color: appStatusColor(for: "إجازة"))
-                AdminMetricCard(title: "استراحة", value: count(for: "استراحة"), icon: appStatusIcon(for: "استراحة"), color: appStatusColor(for: "استراحة"))
-                AdminMetricCard(title: "مهمة", value: count(for: "مهمة"), icon: appStatusIcon(for: "مهمة"), color: appStatusColor(for: "مهمة"))
-                AdminMetricCard(title: "مكلف", value: count(for: "مكلف"), icon: appStatusIcon(for: "مكلف"), color: appStatusColor(for: "مكلف"))
-            }
-        }
-    }
-
     private var addEmployeeCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeading(
@@ -2232,7 +2212,7 @@ struct AdminDashboardView: View {
                 } label: {
                     HStack {
                         Label(state, systemImage: appStatusIcon(for: state))
-                        if employee.status == state {
+                        if normalizedAttendanceStatus(for: employee.status) == state {
                             Image(systemName: "checkmark")
                         }
                     }
@@ -2271,7 +2251,7 @@ struct AdminDashboardView: View {
 
                 Spacer(minLength: 6)
 
-                StatusBadge(status: employee.status)
+                StatusBadge(status: normalizedAttendanceStatus(for: employee.status))
 
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
@@ -2379,6 +2359,48 @@ private struct EmployeeNameEditSheet: View {
             .appScreenBackground()
             .navigationTitle("تعديل الاسم")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+struct DailySummaryView: View {
+    let employees: [EmployeeRecord]
+
+    // Keep the original roster-based counts; punch-status logs are excluded.
+    private var rosterEmployees: [EmployeeRecord] {
+        employees.filter { $0.employeeID == nil }
+    }
+
+    private var totalCount: Int { rosterEmployees.count }
+
+    private func count(for status: String) -> Int {
+        rosterEmployees.filter {
+            normalizedAttendanceStatus(for: $0.status) == status
+        }.count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeading(
+                title: "الملخص اليومي",
+                subtitle: "توزيع الحالات المسجلة في سجل اليوم",
+                icon: "chart.bar.fill"
+            )
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                spacing: 10
+            ) {
+                AdminMetricCard(title: "القوة", value: totalCount, icon: "person.3.fill", color: AppTheme.brand)
+                AdminMetricCard(title: "النازل", value: count(for: "حاضر"), icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر"))
+                AdminMetricCard(title: "تأخير", value: count(for: "متأخر"), icon: "clock.fill", color: appStatusColor(for: "متأخر"))
+                AdminMetricCard(title: "غياب", value: count(for: "غياب"), icon: "xmark.circle.fill", color: appStatusColor(for: "غياب"))
+                AdminMetricCard(title: "دورة", value: count(for: "دورة"), icon: appStatusIcon(for: "دورة"), color: appStatusColor(for: "دورة"))
+                AdminMetricCard(title: "إجازة", value: count(for: "إجازة"), icon: appStatusIcon(for: "إجازة"), color: appStatusColor(for: "إجازة"))
+                AdminMetricCard(title: "استراحة", value: count(for: "استراحة"), icon: appStatusIcon(for: "استراحة"), color: appStatusColor(for: "استراحة"))
+                AdminMetricCard(title: "مهمة", value: count(for: "مهمة"), icon: appStatusIcon(for: "مهمة"), color: appStatusColor(for: "مهمة"))
+                AdminMetricCard(title: "مكلف", value: count(for: "مكلف"), icon: appStatusIcon(for: "مكلف"), color: appStatusColor(for: "مكلف"))
+            }
         }
     }
 }

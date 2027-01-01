@@ -9,7 +9,7 @@ class EmployeeRecord {
     var checkIn: String
     var checkOut: String
     var workHours: String
-    var status: String // حاضر، منصرف، متأخر، غائب، إجازة
+    var status: String // حاضر، منصرف، متأخر، غياب، إجازة
     var updatedAt: Date
 
     // Optional creation timestamp keeps roster ordering stable for legacy data.
