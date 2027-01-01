@@ -24,7 +24,8 @@ struct CompletionView: View {
     private let periodOptions = ["الأولى", "الثانية", "الثالثة"]
     // These records keep the details column visible with empty content.
     private let emptyDetailsStatuses: Set<String> = [
-        "غائب", "غياب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+        "غائب", "غياب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف",
+        "رخصة", "حالة وفاة", "تنويم"
     ]
 
     // Column widths follow the longest content, while header and rows stay aligned.

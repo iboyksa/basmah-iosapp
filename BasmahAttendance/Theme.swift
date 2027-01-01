@@ -63,6 +63,12 @@ func appStatusColor(for status: String) -> Color {
         return Color(red: 0.11, green: 0.59, blue: 0.72)
     case "مكلف":
         return Color(red: 0.09, green: 0.60, blue: 0.56)
+    case "رخصة":
+        return Color(red: 0.56, green: 0.38, blue: 0.85)
+    case "حالة وفاة":
+        return Color(red: 0.86, green: 0.27, blue: 0.30)
+    case "تنويم":
+        return Color(red: 0.20, green: 0.48, blue: 0.88)
     default:
         return Color.secondary
     }
@@ -88,6 +94,12 @@ func appStatusIcon(for status: String) -> String {
         return "briefcase.fill"
     case "مكلف":
         return "person.text.rectangle.fill"
+    case "رخصة":
+        return "doc.text.fill"
+    case "حالة وفاة":
+        return "cross.case.fill"
+    case "تنويم":
+        return "bed.double.fill"
     case "قيد المراجعة":
         return "clock.fill"
     case "مقبول":

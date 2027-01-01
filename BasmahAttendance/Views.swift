@@ -491,7 +491,10 @@ struct PunchView: View {
             PunchStatusOption(title: "استراحة", icon: "cup.and.saucer.fill", color: appStatusColor(for: "استراحة")),
             PunchStatusOption(title: "دورة", icon: "graduationcap.fill", color: appStatusColor(for: "دورة")),
             PunchStatusOption(title: "مهمة", icon: "briefcase.fill", color: appStatusColor(for: "مهمة")),
-            PunchStatusOption(title: "مكلف", icon: "person.text.rectangle.fill", color: appStatusColor(for: "مكلف"))
+            PunchStatusOption(title: "مكلف", icon: "person.text.rectangle.fill", color: appStatusColor(for: "مكلف")),
+            PunchStatusOption(title: "رخصة", icon: appStatusIcon(for: "رخصة"), color: appStatusColor(for: "رخصة")),
+            PunchStatusOption(title: "حالة وفاة", icon: appStatusIcon(for: "حالة وفاة"), color: appStatusColor(for: "حالة وفاة")),
+            PunchStatusOption(title: "تنويم", icon: appStatusIcon(for: "تنويم"), color: appStatusColor(for: "تنويم"))
         ]
     }
 
@@ -1008,7 +1011,7 @@ struct LogsListView: View {
     @State private var selectedRecordIDs: Set<UUID> = []
     @State private var showDeleteConfirmation = false
 
-    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غياب", "استراحة"]
+    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غياب", "استراحة", "رخصة", "حالة وفاة", "تنويم"]
 
     // New admin employees stay in the roster but are hidden until a punch log
     // is created. Legacy roster rows remain visible as before.
@@ -1344,7 +1347,8 @@ private struct LogRecordCard: View {
     let employee: EmployeeRecord
 
     private let statusesWithoutAttendanceTimes: Set<String> = [
-        "غائب", "غياب", "اجازة", "إجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+        "غائب", "غياب", "اجازة", "إجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف",
+        "رخصة", "حالة وفاة", "تنويم"
     ]
 
     private var hidesAttendanceTimes: Bool {
@@ -2371,7 +2375,8 @@ struct DailySummaryView: View {
     private var totalCount: Int { teamCount }
 
     private let excludedStatuses = [
-        "متأخر", "غياب", "دورة", "إجازة", "استراحة", "مهمة", "مكلف"
+        "متأخر", "غياب", "دورة", "إجازة", "استراحة", "مهمة", "مكلف",
+        "رخصة", "حالة وفاة", "تنويم"
     ]
 
     private func normalizedSummaryStatus(for status: String) -> String {
@@ -2418,6 +2423,9 @@ struct DailySummaryView: View {
                 AdminMetricCard(title: "استراحة", value: count(for: "استراحة"), icon: appStatusIcon(for: "استراحة"), color: appStatusColor(for: "استراحة"))
                 AdminMetricCard(title: "مهمة", value: count(for: "مهمة"), icon: appStatusIcon(for: "مهمة"), color: appStatusColor(for: "مهمة"))
                 AdminMetricCard(title: "مكلف", value: count(for: "مكلف"), icon: appStatusIcon(for: "مكلف"), color: appStatusColor(for: "مكلف"))
+                AdminMetricCard(title: "رخصة", value: count(for: "رخصة"), icon: appStatusIcon(for: "رخصة"), color: appStatusColor(for: "رخصة"))
+                AdminMetricCard(title: "حالة وفاة", value: count(for: "حالة وفاة"), icon: appStatusIcon(for: "حالة وفاة"), color: appStatusColor(for: "حالة وفاة"))
+                AdminMetricCard(title: "تنويم", value: count(for: "تنويم"), icon: appStatusIcon(for: "تنويم"), color: appStatusColor(for: "تنويم"))
             }
         }
     }
