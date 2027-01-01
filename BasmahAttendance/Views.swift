@@ -2364,17 +2364,13 @@ private struct EmployeeNameEditSheet: View {
 }
 
 struct DailySummaryView: View {
-    let employees: [EmployeeRecord]
+    let records: [EmployeeRecord]
 
-    // Keep the original roster-based counts; punch-status logs are excluded.
-    private var rosterEmployees: [EmployeeRecord] {
-        employees.filter { $0.employeeID == nil }
-    }
-
-    private var totalCount: Int { rosterEmployees.count }
+    // Count the same records displayed in the completion results table.
+    private var totalCount: Int { records.count }
 
     private func count(for status: String) -> Int {
-        rosterEmployees.filter {
+        records.filter {
             normalizedAttendanceStatus(for: $0.status) == status
         }.count
     }
