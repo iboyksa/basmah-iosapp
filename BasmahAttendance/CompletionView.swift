@@ -447,6 +447,12 @@ struct CompletionView: View {
         if record.status == "منصرف" {
             return ["انصراف: \(record.checkOut)"]
         }
+        if record.status == "متأخر" {
+            return [
+                "حضر: \(record.checkIn)",
+                "ساعات: \(record.workHours)"
+            ]
+        }
         if emptyDetailsStatuses.contains(record.status) {
             return [""]
         }
