@@ -24,7 +24,7 @@ struct CompletionView: View {
     private let periodOptions = ["الأولى", "الثانية", "الثالثة"]
     // These records keep the details column visible with empty content.
     private let emptyDetailsStatuses: Set<String> = [
-        "غائب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+        "غائب", "غياب", "إجازة", "اجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
     ]
 
     // Column widths follow the longest content, while header and rows stay aligned.
@@ -69,6 +69,8 @@ struct CompletionView: View {
                     )
 
                     filterCard
+
+                    DailySummaryView(employees: employees)
 
                     resultsHeading
 
@@ -283,6 +285,7 @@ struct CompletionView: View {
     private func completionRow(_ record: EmployeeRecord) -> some View {
         GeometryReader { geometry in
             let widths = completionColumnWidths(totalWidth: geometry.size.width)
+            let displayedStatus = normalizedAttendanceStatus(for: record.status)
 
             HStack(spacing: 0) {
                 tableValueCell(resultDateText(record.dateString), width: widths[0])
@@ -290,10 +293,10 @@ struct CompletionView: View {
                 tableValueCell(detailsText(record), width: widths[1])
                 columnDivider(height: completionRowHeight)
                 tableValueCell(
-                    Text(record.status)
+                    Text(displayedStatus)
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .foregroundStyle(appStatusColor(for: record.status))
+                        .foregroundStyle(appStatusColor(for: displayedStatus))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.65),

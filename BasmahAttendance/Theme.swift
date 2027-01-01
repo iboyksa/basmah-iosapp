@@ -41,6 +41,10 @@ enum AppTheme {
 
 // MARK: - Status Styling
 
+func normalizedAttendanceStatus(for status: String) -> String {
+    status == "غائب" ? "غياب" : status
+}
+
 func appStatusColor(for status: String) -> Color {
     switch status {
     case "حاضر", "مقبول":
@@ -49,7 +53,7 @@ func appStatusColor(for status: String) -> Color {
         return Color(red: 0.20, green: 0.48, blue: 0.88)
     case "متأخر", "استراحة", "قيد المراجعة":
         return Color(red: 0.91, green: 0.51, blue: 0.16)
-    case "غائب", "مرفوض":
+    case "غائب", "غياب", "مرفوض":
         return Color(red: 0.86, green: 0.27, blue: 0.30)
     case "إجازة", "إجازة اعتيادية", "إجازة مرضية":
         return Color(red: 0.56, green: 0.38, blue: 0.85)
@@ -72,7 +76,7 @@ func appStatusIcon(for status: String) -> String {
         return "arrow.right.circle.fill"
     case "متأخر":
         return "exclamationmark.circle.fill"
-    case "غائب":
+    case "غائب", "غياب":
         return "xmark.circle.fill"
     case "إجازة":
         return "calendar.badge.checkmark"
