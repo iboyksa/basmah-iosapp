@@ -1325,6 +1325,14 @@ struct LogsListView: View {
 private struct LogRecordCard: View {
     let employee: EmployeeRecord
 
+    private let statusesWithoutAttendanceTimes: Set<String> = [
+        "غائب", "اجازة", "إجازة", "استراحة", "دورة", "مهمة", "مهمه", "مكلف"
+    ]
+
+    private var hidesAttendanceTimes: Bool {
+        statusesWithoutAttendanceTimes.contains(employee.status)
+    }
+
     var body: some View {
         VStack(spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
@@ -1349,20 +1357,24 @@ private struct LogRecordCard: View {
             }
 
             HStack(spacing: 9) {
-                timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
-                timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
+                if !hidesAttendanceTimes && employee.status != "منصرف" {
+                    timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
+                }
+                if !hidesAttendanceTimes {
+                    timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
+                }
                 if let period = employee.period {
                     timeBox(title: "الفترة", value: employee.displayPeriod, icon: "clock.fill", color: Color(red: 0.35, green: 0.4, blue: 0.88))
                 }
                 if let date = employee.dateString {
-                    timeBox(title: "التاريخ", value: date, icon: "calendar", color: AppTheme.brand)
+                    timeBox(title: "التاريخ", value: date, icon: "calendar", color: AppTheme.brand, rtlDate: true)
                 }
             }
         }
         .appCard(padding: 16, radius: 22)
     }
 
-    private func timeBox(title: String, value: String, icon: String, color: Color) -> some View {
+    private func timeBox(title: String, value: String, icon: String, color: Color, rtlDate: Bool = false) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.caption)
@@ -1372,18 +1384,49 @@ private struct LogRecordCard: View {
                 Text(title)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                if rtlDate {
+                    logDateText(value)
+                } else {
+                    Text(value)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
         .background(AppTheme.softSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func logDateText(_ value: String) -> some View {
+        let parts = value
+            .split(separator: "/", omittingEmptySubsequences: false)
+            .map { String($0) }
+        let day = parts.count > 0 && !parts[0].isEmpty ? parts[0] : "—"
+        let month = parts.count > 1 && !parts[1].isEmpty ? parts[1] : "—"
+        let year = parts.count > 2 && !parts[2].isEmpty ? parts[2] : "—"
+
+        return HStack(spacing: 1) {
+            Text(day)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("/")
+            Text(month)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("/")
+            Text(year)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .font(.caption)
+        .fontWeight(.bold)
+        .foregroundStyle(.primary)
+        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
