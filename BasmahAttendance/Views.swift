@@ -2365,14 +2365,36 @@ private struct EmployeeNameEditSheet: View {
 
 struct DailySummaryView: View {
     let records: [EmployeeRecord]
+    let teamCount: Int
 
-    // Count the same records displayed in the completion results table.
-    private var totalCount: Int { records.count }
+    // The total team comes from the same canonical roster as the admin panel.
+    private var totalCount: Int { teamCount }
+
+    private let excludedStatuses = [
+        "متأخر", "غياب", "دورة", "إجازة", "استراحة", "مهمة", "مكلف"
+    ]
+
+    private func normalizedSummaryStatus(for status: String) -> String {
+        let normalizedStatus = normalizedAttendanceStatus(for: status)
+        switch normalizedStatus {
+        case "اجازة":
+            return "إجازة"
+        case "مهمه":
+            return "مهمة"
+        default:
+            return normalizedStatus
+        }
+    }
 
     private func count(for status: String) -> Int {
         records.filter {
-            normalizedAttendanceStatus(for: $0.status) == status
+            normalizedSummaryStatus(for: $0.status) == status
         }.count
+    }
+
+    private var presentCount: Int {
+        let excludedCount = excludedStatuses.reduce(0) { $0 + count(for: $1) }
+        return max(0, totalCount - excludedCount)
     }
 
     var body: some View {
@@ -2388,7 +2410,7 @@ struct DailySummaryView: View {
                 spacing: 10
             ) {
                 AdminMetricCard(title: "القوة", value: totalCount, icon: "person.3.fill", color: AppTheme.brand)
-                AdminMetricCard(title: "النازل", value: count(for: "حاضر"), icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر"))
+                AdminMetricCard(title: "النازل", value: presentCount, icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر"))
                 AdminMetricCard(title: "تأخير", value: count(for: "متأخر"), icon: "clock.fill", color: appStatusColor(for: "متأخر"))
                 AdminMetricCard(title: "غياب", value: count(for: "غياب"), icon: "xmark.circle.fill", color: appStatusColor(for: "غياب"))
                 AdminMetricCard(title: "دورة", value: count(for: "دورة"), icon: appStatusIcon(for: "دورة"), color: appStatusColor(for: "دورة"))
