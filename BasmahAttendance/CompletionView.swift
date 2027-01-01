@@ -58,6 +58,10 @@ struct CompletionView: View {
         }
     }
 
+    private var summaryRecords: [EmployeeRecord] {
+        hasFetched ? fetchedRecords : []
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -70,7 +74,7 @@ struct CompletionView: View {
 
                     filterCard
 
-                    DailySummaryView(employees: employees)
+                    DailySummaryView(records: summaryRecords)
 
                     resultsHeading
 
