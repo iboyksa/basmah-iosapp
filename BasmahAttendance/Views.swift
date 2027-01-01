@@ -472,7 +472,7 @@ struct PunchView: View {
 
     private var statusOptions: [PunchStatusOption] {
         [
-            PunchStatusOption(title: "حاضر", icon: "checkmark.circle.fill", color: appStatusColor(for: "حاضر")),
+            PunchStatusOption(title: "متأخر", icon: "exclamationmark.circle.fill", color: appStatusColor(for: "متأخر")),
             PunchStatusOption(title: "منصرف", icon: "arrow.right.circle.fill", color: appStatusColor(for: "منصرف")),
             PunchStatusOption(title: "غائب", icon: "xmark.circle.fill", color: appStatusColor(for: "غائب")),
             PunchStatusOption(title: "إجازة", icon: "calendar.badge.checkmark", color: appStatusColor(for: "إجازة")),
@@ -898,7 +898,7 @@ struct PunchView: View {
         var checkOut = baseRecord.checkOut
         var workHours = baseRecord.workHours
         switch status {
-        case "حاضر":
+        case "حاضر", "متأخر":
             checkIn = nowStr
             checkOut = "--:--"
             workHours = "00:01"
@@ -1360,7 +1360,7 @@ private struct LogRecordCard: View {
                 if !hidesAttendanceTimes && employee.status != "منصرف" {
                     timeBox(title: "الحضور", value: employee.checkIn, icon: "sunrise.fill", color: AppTheme.brand)
                 }
-                if !hidesAttendanceTimes {
+                if !hidesAttendanceTimes && employee.status != "متأخر" {
                     timeBox(title: "الانصراف", value: employee.checkOut, icon: "sunset.fill", color: Color(red: 0.91, green: 0.48, blue: 0.2))
                 }
                 if let period = employee.period {
