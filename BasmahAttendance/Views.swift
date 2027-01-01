@@ -981,6 +981,10 @@ private struct TimeSummaryItem: View {
 
 // MARK: - Attendance Logs
 
+fileprivate func logDisplayStatus(for status: String) -> String {
+    (status == "اجازة" || status == "إجازة") ? "استراحة" : status
+}
+
 struct LogsListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \EmployeeRecord.updatedAt, order: .reverse) private var employees: [EmployeeRecord]
@@ -991,7 +995,7 @@ struct LogsListView: View {
     @State private var selectedRecordIDs: Set<UUID> = []
     @State private var showDeleteConfirmation = false
 
-    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "إجازة"]
+    private let filters = ["الكل", "حاضر", "منصرف", "متأخر", "غائب", "استراحة"]
 
     // New admin employees stay in the roster but are hidden until a punch log
     // is created. Legacy roster rows remain visible as before.
@@ -1001,7 +1005,7 @@ struct LogsListView: View {
 
     private var filteredEmployees: [EmployeeRecord] {
         visibleEmployees.filter { employee in
-            let matchesFilter = selectedFilter == "الكل" || employee.status == selectedFilter
+            let matchesFilter = selectedFilter == "الكل" || logDisplayStatus(for: employee.status) == selectedFilter
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let matchesSearch = query.isEmpty
                 || employee.name.localizedCaseInsensitiveContains(query)
@@ -1157,6 +1161,7 @@ struct LogsListView: View {
 
     private func logSelectionRow(_ record: EmployeeRecord) -> some View {
         let isSelected = selectedRecordIDs.contains(record.id)
+        let displayedStatus = logDisplayStatus(for: record.status)
 
         return Button {
             toggleLogSelection(record)
@@ -1196,10 +1201,10 @@ struct LogsListView: View {
 
                 Spacer(minLength: 4)
 
-                Text(record.status)
+                Text(displayedStatus)
                     .font(.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(appStatusColor(for: record.status))
+                    .foregroundStyle(appStatusColor(for: displayedStatus))
                     .lineLimit(1)
             }
             .padding(12)
@@ -1353,7 +1358,7 @@ private struct LogRecordCard: View {
 
                 Spacer(minLength: 4)
 
-                StatusBadge(status: employee.status)
+                StatusBadge(status: logDisplayStatus(for: employee.status))
             }
 
             HStack(spacing: 9) {
