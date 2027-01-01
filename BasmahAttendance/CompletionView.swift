@@ -62,6 +62,11 @@ struct CompletionView: View {
         hasFetched ? fetchedRecords : []
     }
 
+    // Match the admin panel's canonical roster total, including hidden employees.
+    private var teamCount: Int {
+        employees.filter { $0.employeeID == nil }.count
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -74,7 +79,7 @@ struct CompletionView: View {
 
                     filterCard
 
-                    DailySummaryView(records: summaryRecords)
+                    DailySummaryView(records: summaryRecords, teamCount: teamCount)
 
                     resultsHeading
 
